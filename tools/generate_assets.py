@@ -6,6 +6,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import armor  # noqa: E402
+import characters  # noqa: E402
 import lang  # noqa: E402
 from geometry import cubes_of, java_class, java_model, pack, paint  # noqa: E402
 from png import Canvas, rgb  # noqa: E402
@@ -67,6 +68,24 @@ def generate_armor():
     path.write_text(java_class('com.cosmoawakening.client.model', 'ArmorGeometry', methods, keys), encoding='utf-8')
 
 
+def build_character(name):
+    parts = characters.CHARACTERS[name]()
+    cubes = [c for items in parts.values() for c in cubes_of(items)]
+    pack(cubes, *characters.TEXTURE)
+    return parts, paint(cubes, *characters.TEXTURE, seed=sum(map(ord, name)))
+
+
+def generate_characters():
+    methods = []
+    for name in characters.CHARACTERS:
+        parts, texture = build_character(name)
+        texture.save(ASSETS / 'textures/entity' / (name + '.png'))
+        methods.append(java_model(name, parts, *characters.TEXTURE))
+    path = JAVA / 'client/model/CharacterGeometry.java'
+    path.write_text(java_class('com.cosmoawakening.client.model', 'CharacterGeometry', methods,
+                               list(characters.CHARACTERS)), encoding='utf-8')
+
+
 def shaped(pattern, keys, result, count=1):
     return {'type': 'minecraft:crafting_shaped', 'category': 'equipment', 'pattern': pattern,
             'key': {k: {'item': v} for k, v in keys.items()},
@@ -87,6 +106,7 @@ def generate_recipes():
 
 if __name__ == '__main__':
     generate_armor()
+    generate_characters()
     generate_recipes()
     merge_lang()
     print('idiomas: %d chaves geradas' % len(lang.ENTRIES))
