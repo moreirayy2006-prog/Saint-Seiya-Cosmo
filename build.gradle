@@ -1,12 +1,15 @@
 plugins {
+    id 'java'
     id 'eclipse'
     id 'maven-publish'
     id 'net.minecraftforge.gradle' version '[6.0,6.2)'
 }
 
-version = '0.1.0'
+version = '0.2.0'
 group = 'com.cosmoawakening'
-archivesBaseName = 'cosmoawakening'
+base {
+    archivesName = 'cosmoawakening'
+}
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
@@ -52,7 +55,17 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
+// Testes das regras puras (sem Minecraft).
+tasks.register('coreTest', JavaExec) {
+    group = 'verification'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.cosmoawakening.system.CosmoRulesTest'
+}
+tasks.named('check') { dependsOn 'coreTest' }
+
 jar {
+    // Converte os nomes oficiais para os nomes usados pelo jogo em produção.
+    finalizedBy 'reobfJar'
     manifest {
         attributes([
             'Specification-Title': 'cosmoawakening',

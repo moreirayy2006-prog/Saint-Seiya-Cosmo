@@ -21,7 +21,9 @@ public class CosmoFocusItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
             int current = CosmoData.getCosmo(serverPlayer);
-            int restored = Math.min(CosmoData.MAX_COSMO, current + 35);
+            int restored = Math.min(CosmoData.getMaxCosmo(serverPlayer), current + 35);
+            if (restored == current) return InteractionResultHolder.fail(stack);
+            serverPlayer.getCooldowns().addCooldown(this, 600);
             CosmoData.setCosmo(serverPlayer, restored);
             serverPlayer.sendSystemMessage(Component.literal("Foco cósmico: +" + (restored - current) + " Cosmo")
                     .withStyle(ChatFormatting.LIGHT_PURPLE));

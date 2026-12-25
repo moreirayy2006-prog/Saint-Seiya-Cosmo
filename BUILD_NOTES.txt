@@ -1,6 +1,5 @@
-Build status (2026-12-24)
-- Forge target: Minecraft 1.20.1 / Forge 47.2.0 / Java 17.
-- JSON resources: parsed successfully (124 JSON files).
-- Source changes in this increment: CosmoRegionBuilder, /cosmo region build, /cosmo saga enter, region documentation.
-- No Gradle executable or Java 17 runtime is available in this environment. ForgeGradle compile and in-game runtime remain unverified.
-- Regions are generated arenas in the current dimension, not custom dimensions. Back up the world before using the builder because it clears a 49x49 footprint and 12 blocks of headroom.
+Build status 0.2.0 (2026-12-24)
+- Target: Minecraft 1.20.1 / Forge 47.2.0 / Java 17 / Gradle Wrapper 8.8.
+- ForgeGradle compile: NOT RUN (Forge, Mojang and Gradle hosts blocked in the authoring environment).
+- In-game and dedicated server: NOT TESTED.
+- Details: docs/AUDITORIA_E_TESTES.md

@@ -1,0 +1,35 @@
+# Changelog
+
+## 0.2.0 — 24/12/2026 (estabilização e núcleo de RPG)
+
+**Situação:** ainda não compilada com ForgeGradle nem testada no jogo. Veja `docs/AUDITORIA_E_TESTES.md`.
+
+### Corrigido
+- Quatro erros de compilação: assinaturas de armadura da 1.20.1, `instanceof` inválido no Java 17 e o bloco inexistente `BLACKSTONE_BRICKS`.
+- Travamento na inicialização por `ARMOR_SETS` usado antes de ser criado.
+- `/cosmo region build` e `/cosmo saga enter` agora exigem operador (apagavam uma área grande para qualquer jogador).
+- Técnicas e Foco Cósmico ganharam recarga.
+- Trocar de saga não zera mais o progresso nem repete recompensas.
+- Técnicas não atingem mais aldeões, mestres, aliados, pets próprios ou suportes de armadura, nem alvos atrás de paredes.
+- Despertar VIII passou a ser alcançável (36 meditações).
+- Bônus de armadura segue o conjunto vestido, não o último token usado.
+- Token da missão cai no chão se o inventário estiver cheio.
+- Mensagem de chefe não afirma mais que a saga avançou.
+- Nomes em inglês que faltavam.
+
+### Adicionado
+- HUD próprio (Cosmo, despertar, TP, técnica, recarga, meditação).
+- Sincronização cliente-servidor por pacotes; o servidor valida tudo.
+- Teclas M (meditar), R (usar técnica) e V (trocar técnica).
+- `/cosmo admin awaken <0-8>` para testes.
+- Gradle Wrapper 8.8, workflow do GitHub Actions e testes das regras (`coreTest`).
+
+### Alterado
+- Atributos usam modificadores próprios em vez de sobrescrever o valor base.
+- Controle aumenta Cosmo máximo e regeneração; Espírito acelera a meditação e aumenta o dano das técnicas.
+- Meditação é interrompida comparando a posição (a velocidade no servidor não é confiável para isso).
+- `build.gradle`: plugin `java` declarado e `finalizedBy 'reobfJar'`, como no modelo oficial do Forge.
+- Removida a classe sem uso `PegasusClothTokenItem`.
+
+## 0.1.0
+Protótipo recebido: comandos, tokens de Cloth, mestres e chefes de teste, arenas e campanhas por abates.

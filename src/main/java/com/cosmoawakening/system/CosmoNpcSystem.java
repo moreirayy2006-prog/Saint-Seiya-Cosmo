@@ -18,6 +18,10 @@ public class CosmoNpcSystem {
     private static final String MASTER_KEY = "cosmoawakening_master";
     private static final String BOSS_KEY = "cosmoawakening_boss";
 
+    public static boolean isMaster(LivingEntity entity) {
+        return entity.getPersistentData().contains(MASTER_KEY);
+    }
+
     public static boolean spawnMaster(ServerPlayer player, String id) {
         String name;
         String attribute;
@@ -98,6 +102,6 @@ public class CosmoNpcSystem {
         if(saga.isEmpty())return;
         CosmoData.addTrainingPoints(player,12);
         CosmoData.setCosmo(player,CosmoData.getCosmo(player)+30);
-        player.sendSystemMessage(Component.literal("CHEFE DERROTADO! +12 TP e +30 Cosmo. A saga de "+saga+" avança.").withStyle(ChatFormatting.GOLD,ChatFormatting.BOLD));
+        player.sendSystemMessage(Component.literal("CHEFE DERROTADO! +12 TP e +30 Cosmo.").withStyle(ChatFormatting.GOLD,ChatFormatting.BOLD));
     }
 }

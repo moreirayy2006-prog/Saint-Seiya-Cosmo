@@ -1,12 +1,15 @@
 package com.cosmoawakening.system;
 
+import com.cosmoawakening.ability.Technique;
+import com.cosmoawakening.item.ClothArmorMaterial;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ArmorItem;
 
+/** Estado persistente do jogador, gravado no NBT da própria entidade (lado servidor). */
 public final class CosmoData {
-    public static final int MAX_COSMO = 100;
+    private static final String PREFIX = "saint_seiya_";
     public static final String COSMO = "saint_seiya_cosmo";
     public static final String AWAKENING = "saint_seiya_awakening";
     public static final String PEGASUS_CLOTH = "saint_seiya_pegasus_cloth";
@@ -22,49 +25,73 @@ public final class CosmoData {
     public static final String COSMO_CONTROL = "saint_seiya_cosmo_control";
     public static final String SPIRIT = "saint_seiya_spirit";
     public static final String METEOR_UNLOCKED = "saint_seiya_meteor_unlocked";
-    public static final String EQUIPPED_CLOTH = "saint_seiya_equipped_cloth";
-    public static final String CLOTH_TIER = "saint_seiya_cloth_tier";
     public static final String SAGA = "saint_seiya_saga";
     public static final String SAGA_STAGE = "saint_seiya_saga_stage";
     public static final String SAGA_KILL_BASE = "saint_seiya_saga_kill_base";
     public static final String THUNDER_UNLOCKED = "saint_seiya_thunder_unlocked";
     public static final String DRAGON_UNLOCKED = "saint_seiya_dragon_unlocked";
     public static final String NEBULA_UNLOCKED = "saint_seiya_nebula_unlocked";
+    public static final String SELECTED_TECHNIQUE = "saint_seiya_selected_technique";
+    private static final String MEDITATION_X = "saint_seiya_meditation_x";
+    private static final String MEDITATION_Z = "saint_seiya_meditation_z";
+    private static final String COOLDOWN = "saint_seiya_cooldown_";
 
     private CosmoData() {}
 
     public static int get(ServerPlayer player, String key) { return player.getPersistentData().getInt(key); }
     public static void set(ServerPlayer player, String key, int value) { player.getPersistentData().putInt(key, Math.max(0, value)); }
+
+    public static int getMaxCosmo(ServerPlayer player) { return CosmoRules.maxCosmo(get(player, COSMO_CONTROL)); }
     public static int getCosmo(ServerPlayer player) { return get(player, COSMO); }
-    public static void setCosmo(ServerPlayer player, int value) { set(player, COSMO, Math.min(MAX_COSMO, value)); }
+    public static void setCosmo(ServerPlayer player, int value) { set(player, COSMO, Math.min(getMaxCosmo(player), value)); }
     public static int getAwakening(ServerPlayer player) { return get(player, AWAKENING); }
-    public static void setAwakening(ServerPlayer player, int value) { set(player, AWAKENING, Math.min(8, value)); }
+    public static void setAwakening(ServerPlayer player, int value) { set(player, AWAKENING, Math.min(CosmoRules.MAX_AWAKENING, value)); }
     public static int getTrainingPoints(ServerPlayer player) { return get(player, TRAINING_POINTS); }
     public static void addTrainingPoints(ServerPlayer player, int amount) { set(player, TRAINING_POINTS, getTrainingPoints(player) + amount); }
-    public static boolean getPersistentCloth(ServerPlayer player) { return player.getPersistentData().getBoolean(PEGASUS_CLOTH); }
-    public static void setMeditating(ServerPlayer player, boolean value) { player.getPersistentData().putBoolean(MEDITATING, value); }
-    public static boolean isMeditating(ServerPlayer player) { return player.getPersistentData().getBoolean(MEDITATING); }
-    public static boolean isMeteorUnlocked(ServerPlayer player) { return player.getPersistentData().getBoolean(METEOR_UNLOCKED); }
-    public static boolean hasFullCloth(ServerPlayer player, String setId) {
-        EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
-        for (EquipmentSlot slot : slots) {
-            ItemStack stack = player.getItemBySlot(slot);
-            if (stack.isEmpty() || !net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(stack.getItem()).getPath().startsWith(setId + "_")) return false;
+    public static void setMeditating(ServerPlayer player, boolean value) {
+        player.getPersistentData().putBoolean(MEDITATING, value);
+        set(player, MEDITATION_TICKS, 0);
+        if (value) {
+            player.getPersistentData().putDouble(MEDITATION_X, player.getX());
+            player.getPersistentData().putDouble(MEDITATION_Z, player.getZ());
         }
-        return true;
     }
-    public static boolean hasAnyFullCloth(ServerPlayer player) {
-        String id = player.getPersistentData().getString(EQUIPPED_CLOTH);
-        return !id.isEmpty() && hasFullCloth(player, id);
+    public static boolean movedSinceMeditationStart(ServerPlayer player) {
+        double dx = player.getX() - player.getPersistentData().getDouble(MEDITATION_X);
+        double dz = player.getZ() - player.getPersistentData().getDouble(MEDITATION_Z);
+        return dx * dx + dz * dz > 0.25;
+    }
+    public static boolean isMeditating(ServerPlayer player) { return player.getPersistentData().getBoolean(MEDITATING); }
+
+    public static int cooldownRemaining(ServerPlayer player, Technique t) {
+        long left = player.getPersistentData().getLong(COOLDOWN + t.id) - player.level().getGameTime();
+        // Limita ao máximo da técnica para não travar caso o relógio do mundo volte.
+        return (int) Math.max(0, Math.min(t.cooldownTicks, left));
+    }
+    public static void startCooldown(ServerPlayer player, Technique t) {
+        player.getPersistentData().putLong(COOLDOWN + t.id, player.level().getGameTime() + t.cooldownTicks);
+    }
+
+    /** Material do conjunto completo vestido agora, ou null. */
+    public static ClothArmorMaterial wornCloth(ServerPlayer player) {
+        ClothArmorMaterial found = null;
+        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+            if (!(player.getItemBySlot(slot).getItem() instanceof ArmorItem armor)
+                    || !(armor.getMaterial() instanceof ClothArmorMaterial material)) return null;
+            if (found != null && !found.setId().equals(material.setId())) return null;
+            found = material;
+        }
+        return found;
+    }
+    public static boolean hasFullCloth(ServerPlayer player, String setId) {
+        ClothArmorMaterial worn = wornCloth(player);
+        return worn != null && worn.setId().equals(setId);
     }
 
     public static void copyOnDeath(CompoundTag original, CompoundTag clone) {
-        String[] keys = {COSMO, AWAKENING, PEGASUS_CLOTH, QUEST_STAGE, TRAINING_POINTS,
-                TRAINING_TOTAL, MOB_KILLS, STRENGTH, RESISTANCE, SPEED, COSMO_CONTROL,
-                SPIRIT, METEOR_UNLOCKED, CLOTH_TIER, SAGA_STAGE, SAGA_KILL_BASE, THUNDER_UNLOCKED, DRAGON_UNLOCKED, NEBULA_UNLOCKED};
-        if (original.contains(EQUIPPED_CLOTH)) clone.putString(EQUIPPED_CLOTH, original.getString(EQUIPPED_CLOTH));
-        if (original.contains(SAGA)) clone.putString(SAGA, original.getString(SAGA));
-        for (String key : keys) if (original.contains(key)) clone.put(key, original.get(key).copy());
+        for (String key : original.getAllKeys()) {
+            if (key.startsWith(PREFIX)) clone.put(key, original.get(key).copy());
+        }
         clone.putBoolean(MEDITATING, false);
         clone.putInt(MEDITATION_TICKS, 0);
     }

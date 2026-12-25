@@ -1,67 +1,79 @@
 package com.cosmoawakening.system;
 
+import com.cosmoawakening.item.ClothArmorMaterial;
+import com.cosmoawakening.network.CosmoNetwork;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
+import java.util.UUID;
+
 public class CosmoEvents {
+    private static final UUID DAMAGE_ID = UUID.fromString("6f1c2a54-0c1e-4b8e-9a3e-1d9a7c5b1001");
+    private static final UUID HEALTH_ID = UUID.fromString("6f1c2a54-0c1e-4b8e-9a3e-1d9a7c5b1002");
+    private static final UUID SPEED_ID = UUID.fromString("6f1c2a54-0c1e-4b8e-9a3e-1d9a7c5b1003");
+
     @SubscribeEvent
     public void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || event.player.level().isClientSide) return;
-        if (!(event.player instanceof ServerPlayer player) || !player.isAlive()) return;
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player) || !player.isAlive()) return;
 
-        if (player.tickCount % 20 == 0) {
-            applyAttributes(player);
-            String cloth = CosmoData.hasAnyFullCloth(player) ? "Cloth ativa" : "Sem conjunto completo";
-            player.displayClientMessage(Component.literal("✦ COSMO " + CosmoData.getCosmo(player) + "/" + CosmoData.MAX_COSMO
-                    + "  |  Despertar " + CosmoData.getAwakening(player) + "  |  TP " + CosmoData.getTrainingPoints(player)
-                    + "  |  " + cloth).withStyle(ChatFormatting.AQUA), true);
+        if (player.tickCount % 20 == 0) applyAttributes(player);
+        if (player.tickCount % CosmoRules.REGEN_INTERVAL_TICKS == 0) {
+            CosmoData.setCosmo(player, CosmoData.getCosmo(player) + CosmoRules.regenAmount(CosmoData.get(player, CosmoData.COSMO_CONTROL)));
         }
-        if (player.tickCount % 80 == 0) {
-            CosmoData.setCosmo(player, CosmoData.getCosmo(player) + 1);
-        }
+        if (CosmoData.isMeditating(player)) tickMeditation(player);
+        if (player.tickCount % 5 == 0) CosmoNetwork.sync(player, false);
+    }
 
-        if (CosmoData.isMeditating(player)) {
-            if (player.getDeltaMovement().horizontalDistanceSqr() > 0.0001 || player.hurtTime > 0) {
-                CosmoData.setMeditating(player, false);
-                CosmoData.set(player, CosmoData.MEDITATION_TICKS, 0);
-                player.sendSystemMessage(Component.literal("Sua meditação foi interrompida.").withStyle(ChatFormatting.RED));
-                return;
-            }
-            int ticks = CosmoData.get(player, CosmoData.MEDITATION_TICKS) + 1;
-            CosmoData.set(player, CosmoData.MEDITATION_TICKS, ticks);
-            // One meditation cycle every 60 seconds. Movement or damage cancels it.
-            if (ticks >= 1200) {
-                CosmoData.set(player, CosmoData.MEDITATION_TICKS, 0);
-                CosmoData.addTrainingPoints(player, 1);
-                CosmoData.set(player, CosmoData.TRAINING_TOTAL, CosmoData.get(player, CosmoData.TRAINING_TOTAL) + 1);
-                CosmoData.setCosmo(player, CosmoData.getCosmo(player) + 10);
-                int total = CosmoData.get(player, CosmoData.TRAINING_TOTAL);
-                int newAwakening = total >= 24 ? 7 : total >= 16 ? 6 : total >= 10 ? 5 : total >= 6 ? 4 : total >= 4 ? 3 : total >= 3 ? 2 : total >= 1 ? 1 : 0;
-                if (newAwakening > CosmoData.getAwakening(player)) {
-                    CosmoData.setAwakening(player, newAwakening);
-                    player.sendSystemMessage(Component.literal("Seu Cosmo evoluiu! Sentido despertado: " + newAwakening)
-                            .withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD));
-                }
-                player.sendSystemMessage(Component.literal("Meditação concluída: +1 Training Point, +10 Cosmo.")
-                        .withStyle(ChatFormatting.AQUA));
-            }
+    private void tickMeditation(ServerPlayer player) {
+        if (CosmoData.movedSinceMeditationStart(player) || player.isPassenger()) {
+            interrupt(player);
+            return;
         }
+        int ticks = CosmoData.get(player, CosmoData.MEDITATION_TICKS) + 1;
+        CosmoData.set(player, CosmoData.MEDITATION_TICKS, ticks);
+        if (ticks < CosmoRules.meditationTicks(CosmoData.get(player, CosmoData.SPIRIT))) return;
+
+        CosmoData.set(player, CosmoData.MEDITATION_TICKS, 0);
+        CosmoData.addTrainingPoints(player, 1);
+        CosmoData.setCosmo(player, CosmoData.getCosmo(player) + 10);
+        int total = CosmoData.get(player, CosmoData.TRAINING_TOTAL) + 1;
+        CosmoData.set(player, CosmoData.TRAINING_TOTAL, total);
+        int awakening = CosmoRules.awakeningFor(total);
+        if (awakening > CosmoData.getAwakening(player)) {
+            CosmoData.setAwakening(player, awakening);
+            player.sendSystemMessage(Component.literal("Seu Cosmo evoluiu! Sentido despertado: " + awakening)
+                    .withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD));
+        }
+        player.sendSystemMessage(Component.literal("Meditação concluída: +1 Training Point, +10 Cosmo.")
+                .withStyle(ChatFormatting.AQUA));
+    }
+
+    private static void interrupt(ServerPlayer player) {
+        CosmoData.setMeditating(player, false);
+        player.sendSystemMessage(Component.literal("Sua meditação foi interrompida.").withStyle(ChatFormatting.RED));
+    }
+
+    @SubscribeEvent
+    public void onHurt(LivingHurtEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && CosmoData.isMeditating(player)) interrupt(player);
     }
 
     @SubscribeEvent
     public void onLivingDeath(LivingDeathEvent event) {
-        if (event.getSource().getEntity() instanceof ServerPlayer player && event.getEntity() instanceof LivingEntity dead) {
-            if (dead != player && dead.getType().getCategory() == MobCategory.MONSTER) {
-                CosmoData.set(player, CosmoData.MOB_KILLS, CosmoData.get(player, CosmoData.MOB_KILLS) + 1);
-            }
+        if (event.getSource().getEntity() instanceof ServerPlayer player && event.getEntity() != player
+                && event.getEntity().getType().getCategory() == MobCategory.MONSTER) {
+            CosmoData.set(player, CosmoData.MOB_KILLS, CosmoData.get(player, CosmoData.MOB_KILLS) + 1);
         }
     }
 
@@ -69,26 +81,61 @@ public class CosmoEvents {
     public void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             CosmoData.setMeditating(player, false);
-            CosmoData.set(player, CosmoData.MEDITATION_TICKS, 0);
             applyAttributes(player);
+            CosmoNetwork.sync(player, true);
         }
     }
 
-    private void applyAttributes(ServerPlayer player) {
-        int strength = Math.min(20, CosmoData.get(player, CosmoData.STRENGTH));
-        int resistance = Math.min(20, CosmoData.get(player, CosmoData.RESISTANCE));
-        int speed = Math.min(20, CosmoData.get(player, CosmoData.SPEED));
-        int clothTier = CosmoData.hasAnyFullCloth(player) ? Math.min(8, player.getPersistentData().getInt(CosmoData.CLOTH_TIER)) : 0;
-        player.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(1.0D + strength + clothTier * 0.75D);
-        player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(20.0D + resistance * 2.0D + clothTier * 2.0D);
-        player.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.1D + speed * 0.002D + clothTier * 0.001D);
-        if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());
+    @SubscribeEvent
+    public void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        CosmoNetwork.forget(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
+    public void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            applyAttributes(player);
+            if (!event.isEndConquered()) player.setHealth(player.getMaxHealth());
+            CosmoNetwork.sync(player, true);
+        }
+    }
+
+    @SubscribeEvent
+    public void onChangeDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) CosmoNetwork.sync(player, true);
     }
 
     @SubscribeEvent
     public void onClone(PlayerEvent.Clone event) {
         if (event.getOriginal() instanceof ServerPlayer original && event.getEntity() instanceof ServerPlayer clone) {
             CosmoData.copyOnDeath(original.getPersistentData(), clone.getPersistentData());
+            if (!event.isWasDeath()) {
+                // Volta do End: reaplica os bônus antes de restaurar a vida, senão ela seria cortada em 20.
+                applyAttributes(clone);
+                clone.setHealth(original.getHealth());
+            }
         }
+    }
+
+    private void applyAttributes(ServerPlayer player) {
+        int strength = Math.min(CosmoRules.MAX_ATTRIBUTE, CosmoData.get(player, CosmoData.STRENGTH));
+        int resistance = Math.min(CosmoRules.MAX_ATTRIBUTE, CosmoData.get(player, CosmoData.RESISTANCE));
+        int speed = Math.min(CosmoRules.MAX_ATTRIBUTE, CosmoData.get(player, CosmoData.SPEED));
+        ClothArmorMaterial worn = CosmoData.wornCloth(player);
+        int tier = worn == null ? 0 : CosmoRules.effectiveClothTier(worn.tier(), CosmoData.getAwakening(player));
+        modifier(player, Attributes.ATTACK_DAMAGE, DAMAGE_ID, strength + tier * 0.75);
+        modifier(player, Attributes.MAX_HEALTH, HEALTH_ID, resistance * 2.0 + tier * 2.0);
+        modifier(player, Attributes.MOVEMENT_SPEED, SPEED_ID, speed * 0.002 + tier * 0.001);
+        if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());
+    }
+
+    /** Usa modificadores próprios para não sobrescrever valores de outros mods. */
+    private static void modifier(ServerPlayer player, Attribute attribute, UUID id, double amount) {
+        AttributeInstance instance = player.getAttribute(attribute);
+        if (instance == null) return;
+        AttributeModifier current = instance.getModifier(id);
+        if (current != null && current.getAmount() == amount) return;
+        if (current != null) instance.removeModifier(id);
+        if (amount != 0) instance.addPermanentModifier(new AttributeModifier(id, "cosmoawakening", amount, AttributeModifier.Operation.ADDITION));
     }
 }

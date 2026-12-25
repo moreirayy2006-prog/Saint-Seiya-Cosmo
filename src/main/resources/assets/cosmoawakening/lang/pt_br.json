@@ -121,5 +121,13 @@
   "item.cosmoawakening.athena_armor_helmet": "Elmo — Athena Armor",
   "item.cosmoawakening.athena_armor_chestplate": "Peitoral — Athena Armor",
   "item.cosmoawakening.athena_armor_leggings": "Grevas — Athena Armor",
-  "item.cosmoawakening.athena_armor_boots": "Botas — Athena Armor"
+  "item.cosmoawakening.athena_armor_boots": "Botas — Athena Armor",
+  "key.categories.cosmoawakening": "Cosmo Awakening",
+  "key.cosmoawakening.meditate": "Meditar",
+  "key.cosmoawakening.cast": "Usar técnica",
+  "key.cosmoawakening.next": "Próxima técnica",
+  "hud.cosmoawakening.header": "Despertar %s  |  TP %s",
+  "hud.cosmoawakening.locked": "bloqueada",
+  "hud.cosmoawakening.ready": "pronta",
+  "hud.cosmoawakening.meditating": "Meditando"
 }

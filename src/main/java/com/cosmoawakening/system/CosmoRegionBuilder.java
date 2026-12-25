@@ -99,7 +99,7 @@ public final class CosmoRegionBuilder {
             case "sanctuary" -> new Palette("Santuário", Blocks.QUARTZ_BRICKS, Blocks.QUARTZ_PILLAR, Blocks.GOLD_BLOCK, Blocks.SMOOTH_QUARTZ, Blocks.SEA_LANTERN);
             case "asgard" -> new Palette("Asgard", Blocks.PACKED_ICE, Blocks.BLUE_ICE, Blocks.SPRUCE_PLANKS, Blocks.POLISHED_DIORITE, Blocks.SEA_LANTERN);
             case "poseidon" -> new Palette("Reino Submarino", Blocks.PRISMARINE_BRICKS, Blocks.PRISMARINE, Blocks.DARK_PRISMARINE, Blocks.SEA_LANTERN, Blocks.SEA_LANTERN);
-            case "hades" -> new Palette("Reino dos Mortos", Blocks.BLACKSTONE_BRICKS, Blocks.POLISHED_BLACKSTONE_BRICKS, Blocks.PURPUR_BLOCK, Blocks.CRYING_OBSIDIAN, Blocks.SOUL_LANTERN);
+            case "hades" -> new Palette("Reino dos Mortos", Blocks.POLISHED_BLACKSTONE_BRICKS, Blocks.POLISHED_BLACKSTONE, Blocks.PURPUR_BLOCK, Blocks.CRYING_OBSIDIAN, Blocks.SOUL_LANTERN);
             default -> null;
         };
     }

@@ -20,8 +20,6 @@ public class ClothTokenItem extends Item {
         if (!level.isClientSide && player instanceof ServerPlayer p) {
             if (CosmoData.getAwakening(p) < Math.max(1,tier)) { p.sendSystemMessage(Component.literal("Seu Cosmo ainda não alcançou o despertar necessário ("+tier+").").withStyle(ChatFormatting.RED)); }
             else if (ModItems.grantArmorSet(p, clothId)) {
-                p.getPersistentData().putString(CosmoData.EQUIPPED_CLOTH, clothId);
-                p.getPersistentData().putInt(CosmoData.CLOTH_TIER, tier);
                 if (clothId.equals("pegasus_cloth")) p.getPersistentData().putBoolean(CosmoData.PEGASUS_CLOTH,true);
                 stack.shrink(1);
                 p.sendSystemMessage(Component.literal("Conjunto de "+displayName+" conquistado! As quatro peças foram entregues; equipe-as nos espaços de armadura.").withStyle(ChatFormatting.AQUA,ChatFormatting.BOLD));

@@ -3,6 +3,7 @@ package com.cosmoawakening;
 import com.cosmoawakening.registry.ModCreativeTabs;
 import com.cosmoawakening.registry.ModItems;
 import com.cosmoawakening.command.CosmoCommands;
+import com.cosmoawakening.network.CosmoNetwork;
 import com.cosmoawakening.system.CosmoEvents;
 import com.cosmoawakening.system.CosmoNpcSystem;
 import net.minecraftforge.common.MinecraftForge;
@@ -18,6 +19,7 @@ public class CosmoAwakening {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         ModItems.ITEMS.register(modBus);
         ModCreativeTabs.TABS.register(modBus);
+        CosmoNetwork.register();
         MinecraftForge.EVENT_BUS.register(new CosmoEvents());
         MinecraftForge.EVENT_BUS.register(new CosmoNpcSystem());
         MinecraftForge.EVENT_BUS.register(new CosmoCommands());
