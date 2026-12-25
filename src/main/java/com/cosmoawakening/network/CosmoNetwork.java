@@ -3,6 +3,7 @@ package com.cosmoawakening.network;
 import com.cosmoawakening.CosmoAwakening;
 import com.cosmoawakening.ability.CosmoAbilities;
 import com.cosmoawakening.ability.Technique;
+import com.cosmoawakening.system.CosmoCombat;
 import com.cosmoawakening.system.CosmoData;
 import com.cosmoawakening.system.CosmoRules;
 import net.minecraft.resources.ResourceLocation;
@@ -17,7 +18,7 @@ import java.util.Map;
 import java.util.UUID;
 
 public final class CosmoNetwork {
-    private static final String VERSION = "1";
+    private static final String VERSION = "2";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(CosmoAwakening.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
     private static final Map<UUID, CosmoSnapshot> LAST_SENT = new HashMap<>();
@@ -40,7 +41,11 @@ public final class CosmoNetwork {
         CosmoSnapshot now = new CosmoSnapshot(CosmoData.getCosmo(player), CosmoData.getMaxCosmo(player),
                 CosmoData.getAwakening(player), CosmoData.getTrainingPoints(player),
                 CosmoData.get(player, CosmoData.MEDITATION_TICKS), goal, t.ordinal(),
-                CosmoAbilities.isUnlocked(player, t), CosmoData.cooldownRemaining(player, t));
+                CosmoAbilities.isUnlocked(player, t), CosmoData.cooldownRemaining(player, t),
+                CosmoAbilities.unlockedMask(player),
+                CosmoData.get(player, CosmoData.STRENGTH), CosmoData.get(player, CosmoData.RESISTANCE),
+                CosmoData.get(player, CosmoData.SPEED), CosmoData.get(player, CosmoData.COSMO_CONTROL),
+                CosmoData.get(player, CosmoData.SPIRIT), CosmoCombat.combo(player), CosmoCombat.isGuarding(player));
         if (!force && now.equals(LAST_SENT.get(player.getUUID()))) return;
         LAST_SENT.put(player.getUUID(), now);
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new CosmoSyncPacket(now));

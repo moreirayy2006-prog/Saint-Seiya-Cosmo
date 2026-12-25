@@ -44,4 +44,44 @@ public final class CosmoRules {
     public static int effectiveClothTier(int wornTier, int awakening) {
         return awakening >= Math.max(1, wornTier) ? clamp(wornTier, 0, MAX_AWAKENING) : 0;
     }
+
+    public static final int DODGE_COST = 10;
+    public static final int DODGE_COOLDOWN_TICKS = 20;
+    public static final int DODGE_IFRAME_TICKS = 8;
+    public static final int COMBO_WINDOW_TICKS = 40;
+    public static final int MAX_COMBO = 5;
+    public static final int GUARD_BREAK_TICKS = 60;
+
+    /** Cada acerto seguido soma 5% de dano, até 20% no quinto. */
+    public static float comboMultiplier(int combo) { return 1.0F + 0.05F * (clamp(combo, 1, MAX_COMBO) - 1); }
+
+    /** Fração do dano frontal absorvida pela defesa: 60% base, até 80% com Resistência. */
+    public static float guardReduction(int resistance) { return 0.6F + 0.01F * clamp(resistance, 0, MAX_ATTRIBUTE); }
+
+    /** Cosmo gasto para segurar um golpe. */
+    public static int guardCost(float damage) { return Math.max(2, (int) Math.ceil(damage * 1.5F)); }
+
+    /** O atacante está no arco frontal (cerca de 150 graus) de quem defende. */
+    public static boolean isFrontal(double lookX, double lookZ, double toAttackerX, double toAttackerZ) {
+        double look = Math.sqrt(lookX * lookX + lookZ * lookZ);
+        double to = Math.sqrt(toAttackerX * toAttackerX + toAttackerZ * toAttackerZ);
+        if (look < 1.0E-6 || to < 1.0E-6) return true;
+        return (lookX * toAttackerX + lookZ * toAttackerZ) / (look * to) >= 0.25;
+    }
+
+    /**
+     * Direção horizontal da esquiva a partir do yaw do jogador e das teclas de movimento.
+     * forward positivo é para frente e strafe positivo é para a esquerda, como no Minecraft.
+     * Sem tecla pressionada, a esquiva é para trás.
+     */
+    public static double[] dodgeDirection(float yawDegrees, float forward, float strafe) {
+        double f = Float.isFinite(forward) ? Math.max(-1, Math.min(1, forward)) : 0;
+        double s = Float.isFinite(strafe) ? Math.max(-1, Math.min(1, strafe)) : 0;
+        if (Math.abs(f) < 0.01 && Math.abs(s) < 0.01) f = -1;
+        double yaw = Math.toRadians(yawDegrees);
+        double x = -Math.sin(yaw) * f + Math.cos(yaw) * s;
+        double z = Math.cos(yaw) * f + Math.sin(yaw) * s;
+        double length = Math.sqrt(x * x + z * z);
+        return new double[]{x / length, z / length};
+    }
 }

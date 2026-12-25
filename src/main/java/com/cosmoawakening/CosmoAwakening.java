@@ -4,6 +4,7 @@ import com.cosmoawakening.registry.ModCreativeTabs;
 import com.cosmoawakening.registry.ModItems;
 import com.cosmoawakening.command.CosmoCommands;
 import com.cosmoawakening.network.CosmoNetwork;
+import com.cosmoawakening.system.CosmoCombat;
 import com.cosmoawakening.system.CosmoEvents;
 import com.cosmoawakening.system.CosmoNpcSystem;
 import net.minecraftforge.common.MinecraftForge;
@@ -21,6 +22,7 @@ public class CosmoAwakening {
         ModCreativeTabs.TABS.register(modBus);
         CosmoNetwork.register();
         MinecraftForge.EVENT_BUS.register(new CosmoEvents());
+        MinecraftForge.EVENT_BUS.register(new CosmoCombat());
         MinecraftForge.EVENT_BUS.register(new CosmoNpcSystem());
         MinecraftForge.EVENT_BUS.register(new CosmoCommands());
     }

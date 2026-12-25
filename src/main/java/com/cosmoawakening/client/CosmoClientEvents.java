@@ -1,6 +1,7 @@
 package com.cosmoawakening.client;
 
 import com.cosmoawakening.CosmoAwakening;
+import com.cosmoawakening.client.screen.CharacterScreen;
 import com.cosmoawakening.network.CosmoActionPacket;
 import com.cosmoawakening.network.CosmoNetwork;
 import net.minecraft.client.Minecraft;
@@ -12,22 +13,36 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = CosmoAwakening.MOD_ID, value = Dist.CLIENT)
 public final class CosmoClientEvents {
+    private static boolean guarding;
+
     private CosmoClientEvents() {}
 
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || Minecraft.getInstance().player == null) return;
-        while (CosmoClientSetup.MEDITATE.consumeClick()) send(CosmoActionPacket.Action.MEDITATE);
-        while (CosmoClientSetup.CAST.consumeClick()) send(CosmoActionPacket.Action.CAST);
-        while (CosmoClientSetup.NEXT.consumeClick()) send(CosmoActionPacket.Action.NEXT_TECHNIQUE);
+        Minecraft mc = Minecraft.getInstance();
+        if (event.phase != TickEvent.Phase.END || mc.player == null) return;
+        while (CosmoClientSetup.MEDITATE.consumeClick()) send(new CosmoActionPacket(CosmoActionPacket.Action.MEDITATE));
+        while (CosmoClientSetup.CAST.consumeClick()) send(new CosmoActionPacket(CosmoActionPacket.Action.CAST));
+        while (CosmoClientSetup.NEXT.consumeClick()) send(new CosmoActionPacket(CosmoActionPacket.Action.NEXT_TECHNIQUE));
+        while (CosmoClientSetup.DODGE.consumeClick()) {
+            send(new CosmoActionPacket(CosmoActionPacket.Action.DODGE, 0,
+                    mc.player.input.forwardImpulse, mc.player.input.leftImpulse));
+        }
+        // A defesa vale enquanto a tecla estiver pressionada; o servidor derruba se as renovações pararem.
+        boolean held = mc.screen == null && CosmoClientSetup.GUARD.isDown();
+        if (held && (!guarding || mc.player.tickCount % 4 == 0)) send(new CosmoActionPacket(CosmoActionPacket.Action.GUARD, 1));
+        else if (!held && guarding) send(new CosmoActionPacket(CosmoActionPacket.Action.GUARD, 0));
+        guarding = held;
+        while (CosmoClientSetup.CHARACTER.consumeClick()) mc.setScreen(new CharacterScreen());
     }
 
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         ClientCosmoState.clear();
+        guarding = false;
     }
 
-    private static void send(CosmoActionPacket.Action action) {
-        CosmoNetwork.sendToServer(new CosmoActionPacket(action));
+    private static void send(CosmoActionPacket packet) {
+        CosmoNetwork.sendToServer(packet);
     }
 }

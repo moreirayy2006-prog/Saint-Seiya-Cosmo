@@ -32,7 +32,52 @@ public final class CosmoRulesTest {
         }
         check(Technique.byId("x") == null, "id inexistente");
         check(Technique.byIndex(Technique.values().length) == Technique.METEOR, "ciclo de técnicas");
+        combat();
+        tree();
         System.out.println("CosmoRulesTest: " + checks + " verificações aprovadas");
+    }
+
+    private static void combat() {
+        near(1.0F, CosmoRules.comboMultiplier(1), "primeiro golpe");
+        near(1.2F, CosmoRules.comboMultiplier(5), "combo máximo");
+        near(1.2F, CosmoRules.comboMultiplier(99), "combo limitado");
+        near(0.6F, CosmoRules.guardReduction(0), "defesa base");
+        near(0.8F, CosmoRules.guardReduction(50), "defesa máxima");
+        equal(2, CosmoRules.guardCost(0.5F), "custo mínimo da defesa");
+        equal(15, CosmoRules.guardCost(10), "custo da defesa");
+        check(CosmoRules.isFrontal(0, 1, 0, 5), "atacante à frente");
+        check(!CosmoRules.isFrontal(0, 1, 0, -5), "atacante atrás");
+        check(!CosmoRules.isFrontal(0, 1, 5, 0), "atacante de lado");
+        direction(0, 1, 0, 0, 1, "frente olhando para o sul");
+        direction(0, 0, 1, 1, 0, "esquerda olhando para o sul");
+        direction(90, 1, 0, -1, 0, "frente olhando para o oeste");
+        direction(0, 0, 0, 0, -1, "sem tecla vai para trás");
+        direction(0, Float.NaN, Float.POSITIVE_INFINITY, 0, -1, "entrada inválida vai para trás");
+    }
+
+    /** A árvore precisa ser desbloqueável: sem ciclos, sem sobreposição e dentro da grade da tela. */
+    private static void tree() {
+        java.util.Set<Integer> cells = new java.util.HashSet<>();
+        check(Technique.values().length <= 31, "máscara de desbloqueio cabe num int");
+        for (Technique t : Technique.values()) {
+            check(cells.add(t.column * 100 + t.row), "célula livre para " + t.id);
+            check(t.column >= 0 && t.column < 5 && t.row >= 0 && t.row < 4, "dentro da grade " + t.id);
+            Technique before = t.prerequisite();
+            if (before != null) check(before.row < t.row && before.column == t.column, "pré-requisito acima de " + t.id);
+            check(t.awakening >= 1 && t.awakening <= CosmoRules.MAX_AWAKENING, "despertar alcançável " + t.id);
+            check(t.shape == Technique.Shape.SELF || t.damage > 0, "dano " + t.id);
+        }
+        check(Technique.nextUnlocked(Technique.METEOR, 1 << Technique.NOVA.ordinal()) == Technique.NOVA, "pula bloqueadas");
+        check(Technique.nextUnlocked(Technique.METEOR, 0) == Technique.DRAGON, "sem desbloqueio avança uma");
+    }
+
+    private static void near(float expected, float actual, String what) {
+        check(Math.abs(expected - actual) < 1.0E-4F, what + ": esperado " + expected + ", obtido " + actual);
+    }
+
+    private static void direction(float yaw, float forward, float strafe, double x, double z, String what) {
+        double[] d = CosmoRules.dodgeDirection(yaw, forward, strafe);
+        check(Math.abs(d[0] - x) < 1.0E-6 && Math.abs(d[1] - z) < 1.0E-6, what + ": " + d[0] + ", " + d[1]);
     }
 
     private static void equal(int expected, int actual, String what) {

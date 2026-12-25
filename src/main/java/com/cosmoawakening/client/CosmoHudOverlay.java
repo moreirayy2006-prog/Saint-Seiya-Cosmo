@@ -34,11 +34,20 @@ public final class CosmoHudOverlay implements IGuiOverlay {
                 : data.cooldownTicks() > 0
                 ? Component.literal(((data.cooldownTicks() + 19) / 20) + "s")
                 : Component.translatable("hud.cosmoawakening.ready");
-        graphics.drawString(font, Component.literal(technique.label + " - ").append(state), X, Y + 20, 0xFFD770);
+        graphics.drawString(font, ClientText.technique(technique).append(" - ").append(state), X, Y + 20, 0xFFD770);
 
+        int y = Y + 31;
+        if (data.combo() >= 2) {
+            graphics.drawString(font, Component.translatable("hud.cosmoawakening.combo", data.combo()), X, y, 0xFF9D5C);
+            y += 11;
+        }
+        if (data.guarding()) {
+            graphics.drawString(font, Component.translatable("hud.cosmoawakening.guarding"), X, y, 0xB0E0FF);
+            y += 11;
+        }
         if (data.meditationGoal() > 0) {
-            graphics.drawString(font, Component.translatable("hud.cosmoawakening.meditating"), X, Y + 31, 0xD9A6FF);
-            bar(graphics, Y + 42, data.meditationTicks(), data.meditationGoal(), 0xFFB56BFF);
+            graphics.drawString(font, Component.translatable("hud.cosmoawakening.meditating"), X, y, 0xD9A6FF);
+            bar(graphics, y + 11, data.meditationTicks(), data.meditationGoal(), 0xFFB56BFF);
         }
     }
 

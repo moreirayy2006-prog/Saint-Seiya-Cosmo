@@ -16,6 +16,10 @@ public final class CosmoClientSetup {
     public static final KeyMapping CAST = new KeyMapping("key.cosmoawakening.cast", GLFW.GLFW_KEY_R, CATEGORY);
     public static final KeyMapping NEXT = new KeyMapping("key.cosmoawakening.next", GLFW.GLFW_KEY_V, CATEGORY);
 
+    public static final KeyMapping DODGE = new KeyMapping("key.cosmoawakening.dodge", GLFW.GLFW_KEY_G, CATEGORY);
+    public static final KeyMapping GUARD = new KeyMapping("key.cosmoawakening.guard", GLFW.GLFW_KEY_H, CATEGORY);
+    public static final KeyMapping CHARACTER = new KeyMapping("key.cosmoawakening.character", GLFW.GLFW_KEY_K, CATEGORY);
+
     private CosmoClientSetup() {}
 
     @SubscribeEvent
@@ -23,6 +27,9 @@ public final class CosmoClientSetup {
         event.register(MEDITATE);
         event.register(CAST);
         event.register(NEXT);
+        event.register(DODGE);
+        event.register(GUARD);
+        event.register(CHARACTER);
     }
 
     @SubscribeEvent

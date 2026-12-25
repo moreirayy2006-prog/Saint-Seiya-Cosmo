@@ -2,6 +2,7 @@ package com.cosmoawakening.command;
 
 import com.cosmoawakening.ability.CosmoAbilities;
 import com.cosmoawakening.ability.Technique;
+import com.cosmoawakening.content.Stat;
 import com.cosmoawakening.item.ClothArmorMaterial;
 import com.cosmoawakening.registry.ModItems;
 import com.cosmoawakening.system.CosmoData;
@@ -9,9 +10,11 @@ import com.cosmoawakening.system.CosmoMeditation;
 import com.cosmoawakening.system.CosmoRules;
 import com.cosmoawakening.system.CosmoNpcSystem;
 import com.cosmoawakening.system.CosmoRegionBuilder;
+import com.cosmoawakening.system.CosmoTraining;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -44,18 +47,8 @@ public class CosmoCommands {
                         .executes(c -> train(requirePlayer(c.getSource()), StringArgumentType.getString(c, "attribute")))))
                 .then(Commands.literal("quest").executes(c -> quest(requirePlayer(c.getSource())))
                         .then(Commands.literal("claim").executes(c -> claimQuest(requirePlayer(c.getSource())))))
-                .then(Commands.literal("skill")
-                        .executes(c -> skills(requirePlayer(c.getSource())))
-                        .then(Commands.literal("unlock")
-                                .then(Commands.literal("meteor").executes(c -> unlock(requirePlayer(c.getSource()), "meteor")))
-                                .then(Commands.literal("dragon").executes(c -> unlock(requirePlayer(c.getSource()), "dragon")))
-                                .then(Commands.literal("nebula").executes(c -> unlock(requirePlayer(c.getSource()), "nebula")))
-                                .then(Commands.literal("plasma").executes(c -> unlock(requirePlayer(c.getSource()), "plasma")))) )
-                .then(Commands.literal("cast")
-                        .then(Commands.literal("meteor").executes(c -> cast(requirePlayer(c.getSource()), "meteor")))
-                        .then(Commands.literal("dragon").executes(c -> cast(requirePlayer(c.getSource()), "dragon")))
-                        .then(Commands.literal("nebula").executes(c -> cast(requirePlayer(c.getSource()), "nebula")))
-                        .then(Commands.literal("plasma").executes(c -> cast(requirePlayer(c.getSource()), "plasma"))))
+                .then(skillCommands())
+                .then(castCommands())
                 .then(Commands.literal("admin").requires(s -> s.hasPermission(2))
                         .then(Commands.literal("awaken").then(Commands.argument("level", IntegerArgumentType.integer(0, CosmoRules.MAX_AWAKENING))
                                 .executes(c -> adminAwaken(requirePlayer(c.getSource()), IntegerArgumentType.getInteger(c, "level")))))
@@ -70,12 +63,28 @@ public class CosmoCommands {
         );
     }
 
+    private static LiteralArgumentBuilder<CommandSourceStack> skillCommands() {
+        LiteralArgumentBuilder<CommandSourceStack> unlock = Commands.literal("unlock");
+        for (Technique t : Technique.values()) {
+            unlock.then(Commands.literal(t.id).executes(c -> unlock(requirePlayer(c.getSource()), t.id)));
+        }
+        return Commands.literal("skill").executes(c -> skills(requirePlayer(c.getSource()))).then(unlock);
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> castCommands() {
+        LiteralArgumentBuilder<CommandSourceStack> cast = Commands.literal("cast");
+        for (Technique t : Technique.values()) {
+            cast.then(Commands.literal(t.id).executes(c -> cast(requirePlayer(c.getSource()), t.id)));
+        }
+        return cast;
+    }
+
     private static ServerPlayer requirePlayer(CommandSourceStack source) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         return source.getPlayerOrException();
     }
 
     private static int help(CommandSourceStack source) {
-        source.sendSuccess(() -> Component.literal("Saint Seiya: Cosmo Awakening — Comandos\n/cosmo status\n/cosmo meditate\n/cosmo train <strength|resistance|speed|control|spirit>\n/cosmo quest\n/cosmo quest claim\n/cosmo skill\n/cosmo skill unlock <meteor|dragon|nebula|plasma>\n/cosmo cast <meteor|dragon|nebula|plasma>\n/cosmo saga [start <sanctuary|asgard|poseidon|hades>|advance]\n/cosmo armory\nSomente operador:\n/cosmo saga enter\n/cosmo region build <sanctuary|asgard|poseidon|hades>\n/cosmo admin tp <quantidade>\n/cosmo admin awaken <0-8>\n/cosmo admin master <dohko|mu|marin|shaka>\n/cosmo admin boss <sanctuary|asgard|poseidon|hades>")
+        source.sendSuccess(() -> Component.literal("Saint Seiya: Cosmo Awakening — Comandos\n/cosmo status\n/cosmo meditate\n/cosmo train <strength|resistance|speed|control|spirit>\n/cosmo quest\n/cosmo quest claim\n/cosmo skill\n/cosmo skill unlock <técnica>\n/cosmo cast <técnica>\n/cosmo saga [start <sanctuary|asgard|poseidon|hades>|advance]\n/cosmo armory\nSomente operador:\n/cosmo saga enter\n/cosmo region build <sanctuary|asgard|poseidon|hades>\n/cosmo admin tp <quantidade>\n/cosmo admin awaken <0-8>\n/cosmo admin master <dohko|mu|marin|shaka>\n/cosmo admin boss <sanctuary|asgard|poseidon|hades>")
                 .withStyle(ChatFormatting.AQUA), false);
         return 1;
     }
@@ -101,24 +110,9 @@ public class CosmoCommands {
     }
 
     private static int train(ServerPlayer p, String attribute) {
-        String key;
-        String label;
-        switch (attribute.toLowerCase()) {
-            case "strength" -> { key = CosmoData.STRENGTH; label = "Força"; }
-            case "resistance" -> { key = CosmoData.RESISTANCE; label = "Resistência"; }
-            case "speed" -> { key = CosmoData.SPEED; label = "Velocidade"; }
-            case "control" -> { key = CosmoData.COSMO_CONTROL; label = "Controle de Cosmo"; }
-            case "spirit" -> { key = CosmoData.SPIRIT; label = "Espírito"; }
-            default -> { message(p, "Atributo inválido. Use /cosmo help.", ChatFormatting.RED); return 0; }
-        }
-        if (CosmoData.get(p, key) >= CosmoRules.MAX_ATTRIBUTE) { message(p, "Este atributo já atingiu o limite inicial de 20 pontos.", ChatFormatting.RED); return 0; }
-        if (CosmoData.getTrainingPoints(p) < 1) {
-            message(p, "Você precisa de 1 Training Point. Medite ou conclua missões.", ChatFormatting.RED); return 0;
-        }
-        CosmoData.set(p, CosmoData.TRAINING_POINTS, CosmoData.getTrainingPoints(p) - 1);
-        CosmoData.set(p, key, CosmoData.get(p, key) + 1);
-        message(p, label + " aumentada para " + CosmoData.get(p, key) + ".", ChatFormatting.GREEN);
-        return 1;
+        Stat stat = Stat.byId(attribute.toLowerCase(java.util.Locale.ROOT));
+        if (stat == null) { message(p, "Atributo inválido. Use /cosmo help.", ChatFormatting.RED); return 0; }
+        return CosmoTraining.train(p, stat) ? 1 : 0;
     }
 
     private static int quest(ServerPlayer p) {
