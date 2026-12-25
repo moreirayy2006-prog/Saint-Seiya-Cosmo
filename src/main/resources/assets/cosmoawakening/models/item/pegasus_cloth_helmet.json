@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "cosmoawakening:item/pegasus_cloth_helmet"
+  }
+}
