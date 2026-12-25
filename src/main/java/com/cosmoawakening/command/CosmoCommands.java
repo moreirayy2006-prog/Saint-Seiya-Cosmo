@@ -52,6 +52,7 @@ public class CosmoCommands {
                 .then(Commands.literal("admin").requires(s -> s.hasPermission(2))
                         .then(Commands.literal("awaken").then(Commands.argument("level", IntegerArgumentType.integer(0, CosmoRules.MAX_AWAKENING))
                                 .executes(c -> adminAwaken(requirePlayer(c.getSource()), IntegerArgumentType.getInteger(c, "level")))))
+                        .then(setCommand())
                         .then(Commands.literal("tp").then(Commands.argument("amount", IntegerArgumentType.integer(1, 1000))
                                 .executes(c -> adminTp(requirePlayer(c.getSource()), IntegerArgumentType.getInteger(c, "amount")))))
                         .then(Commands.literal("master").then(Commands.argument("name", StringArgumentType.word())
@@ -71,6 +72,14 @@ public class CosmoCommands {
         return Commands.literal("skill").executes(c -> skills(requirePlayer(c.getSource()))).then(unlock);
     }
 
+    private static LiteralArgumentBuilder<CommandSourceStack> setCommand() {
+        LiteralArgumentBuilder<CommandSourceStack> set = Commands.literal("set");
+        for (String id : ModItems.ARMOR_SETS.keySet()) {
+            set.then(Commands.literal(id).executes(c -> ModItems.grantArmorSet(requirePlayer(c.getSource()), id) ? 1 : 0));
+        }
+        return set;
+    }
+
     private static LiteralArgumentBuilder<CommandSourceStack> castCommands() {
         LiteralArgumentBuilder<CommandSourceStack> cast = Commands.literal("cast");
         for (Technique t : Technique.values()) {
@@ -84,7 +93,7 @@ public class CosmoCommands {
     }
 
     private static int help(CommandSourceStack source) {
-        source.sendSuccess(() -> Component.literal("Saint Seiya: Cosmo Awakening — Comandos\n/cosmo status\n/cosmo meditate\n/cosmo train <strength|resistance|speed|control|spirit>\n/cosmo quest\n/cosmo quest claim\n/cosmo skill\n/cosmo skill unlock <técnica>\n/cosmo cast <técnica>\n/cosmo saga [start <sanctuary|asgard|poseidon|hades>|advance]\n/cosmo armory\nSomente operador:\n/cosmo saga enter\n/cosmo region build <sanctuary|asgard|poseidon|hades>\n/cosmo admin tp <quantidade>\n/cosmo admin awaken <0-8>\n/cosmo admin master <dohko|mu|marin|shaka>\n/cosmo admin boss <sanctuary|asgard|poseidon|hades>")
+        source.sendSuccess(() -> Component.literal("Saint Seiya: Cosmo Awakening — Comandos\n/cosmo status\n/cosmo meditate\n/cosmo train <strength|resistance|speed|control|spirit>\n/cosmo quest\n/cosmo quest claim\n/cosmo skill\n/cosmo skill unlock <técnica>\n/cosmo cast <técnica>\n/cosmo saga [start <sanctuary|asgard|poseidon|hades>|advance]\n/cosmo armory\nSomente operador:\n/cosmo saga enter\n/cosmo region build <sanctuary|asgard|poseidon|hades>\n/cosmo admin set <conjunto>\n/cosmo admin tp <quantidade>\n/cosmo admin awaken <0-8>\n/cosmo admin master <dohko|mu|marin|shaka>\n/cosmo admin boss <sanctuary|asgard|poseidon|hades>")
                 .withStyle(ChatFormatting.AQUA), false);
         return 1;
     }
@@ -157,6 +166,7 @@ public class CosmoCommands {
         message(p, "ARSENAL DE CLOTHS", ChatFormatting.GOLD);
         message(p, "Bronze: Pégaso, Dragão, Cisne, Andrômeda, Fênix, Unicórnio e Lionet (despertar I-II).", ChatFormatting.WHITE);
         message(p, "Ouro: as 12 casas (despertar V). Asgard e Marinas (VI), Surplice (VII), God Cloth/Atena (VIII).", ChatFormatting.AQUA);
+        message(p, "Originais com modelo 3D: Alvorada (II), Geada (III), Maré (V), Eclipse (VI) e Firmamento (VII).", ChatFormatting.LIGHT_PURPLE);
         message(p, "Clique direito no token para receber Elmo, Peitoral, Grevas e Botas. Equipe as quatro peças para ativar os bônus.", ChatFormatting.GRAY);
         return 1;
     }

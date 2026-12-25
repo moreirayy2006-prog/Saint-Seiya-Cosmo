@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "G G",
+    "CGC",
+    "GGG"
+  ],
+  "key": {
+    "C": {
+      "item": "cosmoawakening:cosmo_shard"
+    },
+    "G": {
+      "item": "minecraft:copper_ingot"
+    }
+  },
+  "result": {
+    "item": "cosmoawakening:alvorada_chestplate",
+    "count": 1
+  }
+}

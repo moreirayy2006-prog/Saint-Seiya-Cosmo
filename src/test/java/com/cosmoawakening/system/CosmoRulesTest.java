@@ -1,6 +1,7 @@
 package com.cosmoawakening.system;
 
 import com.cosmoawakening.ability.Technique;
+import com.cosmoawakening.content.ArmorLine;
 
 /** Testes das regras puras, executados pela tarefa Gradle coreTest. */
 public final class CosmoRulesTest {
@@ -34,6 +35,7 @@ public final class CosmoRulesTest {
         check(Technique.byIndex(Technique.values().length) == Technique.METEOR, "ciclo de técnicas");
         combat();
         tree();
+        armorLines();
         System.out.println("CosmoRulesTest: " + checks + " verificações aprovadas");
     }
 
@@ -69,6 +71,17 @@ public final class CosmoRulesTest {
         }
         check(Technique.nextUnlocked(Technique.METEOR, 1 << Technique.NOVA.ordinal()) == Technique.NOVA, "pula bloqueadas");
         check(Technique.nextUnlocked(Technique.METEOR, 0) == Technique.DRAGON, "sem desbloqueio avança uma");
+    }
+
+    /** Toda técnica com armadura precisa apontar para um conjunto que existe. */
+    private static void armorLines() {
+        java.util.Set<String> sets = new java.util.HashSet<>(java.util.List.of("pegasus_cloth", "dragon_cloth", "andromeda_cloth"));
+        for (ArmorLine line : ArmorLine.values()) {
+            sets.add(line.id);
+            check(ArmorLine.byId(line.id) == line, "busca da linha " + line.id);
+            check(line.tier >= 1 && line.tier <= CosmoRules.MAX_AWAKENING, "tier da linha " + line.id);
+        }
+        for (Technique t : Technique.values()) check(t.setId.isEmpty() || sets.contains(t.setId), "conjunto de " + t.id);
     }
 
     private static void near(float expected, float actual, String what) {

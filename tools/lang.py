@@ -55,3 +55,19 @@ for sid, pt, en in [('pegasus_cloth', 'Pégaso', 'Pegasus'), ('dragon_cloth', 'D
                     ('geada', 'da Geada', 'Frost'), ('mare', 'da Maré', 'Tide'), ('eclipse', 'do Eclipse', 'Eclipse'),
                     ('firmamento', 'do Firmamento', 'Firmament')]:
     add('set.cosmoawakening.' + sid, pt, en)
+
+# Armaduras originais
+for line, pt, en in [('alvorada', 'da Alvorada', 'Dawn'), ('geada', 'da Geada', 'Frost'), ('mare', 'da Maré', 'Tide'),
+                     ('eclipse', 'do Eclipse', 'Eclipse'), ('firmamento', 'do Firmamento', 'Firmament')]:
+    for slot, spt, sen in [('helmet', 'Elmo', 'Helmet'), ('chestplate', 'Peitoral', 'Chestplate'),
+                           ('leggings', 'Grevas', 'Greaves'), ('boots', 'Botas', 'Boots')]:
+        add('item.cosmoawakening.%s_%s' % (line, slot), '%s %s' % (spt, pt), '%s %s' % (en, sen))
+for line, pt, en in [
+    ('alvorada', 'Conjunto: regenera com pouca vida (despertar II)', 'Set: regeneration at low health (awakening II)'),
+    ('geada', 'Conjunto: imune a congelar, resiste ao fogo e seus golpes atrasam (despertar III)',
+     'Set: no freezing, fire resistance, your hits slow (awakening III)'),
+    ('mare', 'Conjunto: respirar na água e nado veloz (despertar V)', 'Set: water breathing and fast swimming (awakening V)'),
+    ('eclipse', 'Conjunto: visão noturna e força no escuro (despertar VI)', 'Set: night vision, strength in darkness (awakening VI)'),
+    ('firmamento', 'Conjunto: queda lenta e absorção periódica (despertar VII)', 'Set: slow falling and periodic absorption (awakening VII)'),
+]:
+    add('tooltip.cosmoawakening.set.' + line, pt, en)

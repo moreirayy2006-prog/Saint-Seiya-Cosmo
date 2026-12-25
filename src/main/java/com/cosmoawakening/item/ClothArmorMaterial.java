@@ -7,6 +7,8 @@ import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 
+import java.util.function.Supplier;
+
 /** Material individual para que cada Cloth possua sua própria textura de armadura. */
 public final class ClothArmorMaterial implements ArmorMaterial {
     private final String id;
@@ -17,8 +19,14 @@ public final class ClothArmorMaterial implements ArmorMaterial {
     private final int enchantment;
     private final float toughness;
     private final float knockback;
+    private final Supplier<Ingredient> repair;
 
     public ClothArmorMaterial(String id, int tier) {
+        this(id, tier, () -> Ingredient.of(Items.IRON_INGOT));
+    }
+
+    public ClothArmorMaterial(String id, int tier, Supplier<Ingredient> repair) {
+        this.repair = repair;
         this.id = id;
         this.tier = tier;
         if (tier >= 8) { durability=42; defense=new int[]{5,10,8,5}; enchantment=30; toughness=2.5F; knockback=0.15F; }
@@ -37,8 +45,8 @@ public final class ClothArmorMaterial implements ArmorMaterial {
         return defense[switch (type) { case HELMET -> 0; case CHESTPLATE -> 1; case LEGGINGS -> 2; case BOOTS -> 3; }];
     }
     @Override public int getEnchantmentValue() { return enchantment; }
-    @Override public SoundEvent getEquipSound() { return SoundEvents.ARMOR_EQUIP_IRON; }
-    @Override public Ingredient getRepairIngredient() { return Ingredient.of(Items.IRON_INGOT); }
+    @Override public SoundEvent getEquipSound() { return tier >= 5 ? SoundEvents.ARMOR_EQUIP_DIAMOND : SoundEvents.ARMOR_EQUIP_IRON; }
+    @Override public Ingredient getRepairIngredient() { return repair.get(); }
     @Override public String getName() { return "cosmoawakening:" + id; }
     @Override public float getToughness() { return toughness; }
     @Override public float getKnockbackResistance() { return knockback; }

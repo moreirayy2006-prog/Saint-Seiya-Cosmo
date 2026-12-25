@@ -5,10 +5,15 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
+import armor  # noqa: E402
 import lang  # noqa: E402
+from geometry import cubes_of, java_class, java_model, pack, paint  # noqa: E402
+from png import Canvas, rgb  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RES = ROOT / 'src/main/resources'
+JAVA = ROOT / 'src/main/java/com/cosmoawakening'
+DATA = RES / 'data/cosmoawakening'
 ASSETS = RES / 'assets/cosmoawakening'
 
 
@@ -26,6 +31,62 @@ def merge_lang():
         write_json(path, current)
 
 
+def build_armor_model(line):
+    """Monta a geometria das quatro peças, empacota e pinta a textura da linha."""
+    slots = armor.LINES[line]()
+    cubes = [c for slot in armor.SLOTS for items in slots[slot].values() for c in cubes_of(items)]
+    pack(cubes, *armor.TEXTURE)
+    return slots, paint(cubes, *armor.TEXTURE)
+
+
+def icon(line, slot):
+    base, outline, detail = (rgb(c) for c in armor.ICON_COLORS[line])
+    palette = {'o': outline, 'b': base, 'a': detail, 'd': tuple(int(c * 0.7) for c in base)}
+    canvas = Canvas(16, 16)
+    for y, row in enumerate(armor.ICON_ART[slot]):
+        for x, ch in enumerate(row):
+            if ch in palette:
+                canvas.set(x, y, palette[ch])
+    return canvas
+
+
+def generate_armor():
+    methods = []
+    keys = ['%s_%s' % (line, slot) for line in armor.LINES for slot in armor.SLOTS]
+    for line in armor.LINES:
+        slots, texture = build_armor_model(line)
+        texture.save(ASSETS / 'textures/models/armor' / (line + '.png'))
+        for slot in armor.SLOTS:
+            methods.append(java_model('%s_%s' % (line, slot), slots[slot], *armor.TEXTURE))
+            name = '%s_%s' % (line, slot)
+            icon(line, slot).save(ASSETS / 'textures/item' / (name + '.png'))
+            write_json(ASSETS / 'models/item' / (name + '.json'),
+                       {'parent': 'minecraft:item/generated', 'textures': {'layer0': 'cosmoawakening:item/' + name}})
+    path = JAVA / 'client/model/ArmorGeometry.java'
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(java_class('com.cosmoawakening.client.model', 'ArmorGeometry', methods, keys), encoding='utf-8')
+
+
+def shaped(pattern, keys, result, count=1):
+    return {'type': 'minecraft:crafting_shaped', 'category': 'equipment', 'pattern': pattern,
+            'key': {k: {'item': v} for k, v in keys.items()},
+            'result': {'item': result, 'count': count}}
+
+
+def generate_recipes():
+    keys = {'C': 'cosmoawakening:cosmo_shard', 'G': 'minecraft:copper_ingot'}
+    for slot, pattern in {'helmet': ['CGC', 'G G'], 'chestplate': ['G G', 'CGC', 'GGG'],
+                          'leggings': ['GCG', 'G G', 'G G'], 'boots': ['C C', 'G G']}.items():
+        write_json(DATA / 'recipes' / ('alvorada_%s.json' % slot),
+                   shaped(pattern, keys, 'cosmoawakening:alvorada_%s' % slot))
+    write_json(DATA / 'recipes/cosmo_shard.json', {
+        'type': 'minecraft:crafting_shapeless', 'category': 'misc',
+        'ingredients': [{'item': 'minecraft:amethyst_shard'}, {'item': 'minecraft:glowstone_dust'}],
+        'result': {'item': 'cosmoawakening:cosmo_shard', 'count': 2}})
+
+
 if __name__ == '__main__':
+    generate_armor()
+    generate_recipes()
     merge_lang()
     print('idiomas: %d chaves geradas' % len(lang.ENTRIES))

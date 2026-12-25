@@ -1,11 +1,13 @@
 package com.cosmoawakening.registry;
 
 import com.cosmoawakening.CosmoAwakening;
+import com.cosmoawakening.content.ArmorLine;
 import com.cosmoawakening.item.*;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -43,6 +45,23 @@ public final class ModItems {
     public static final RegistryObject<Item> SURPLICE=cloth("surplice_token","surplice","Surplice",7);
     public static final RegistryObject<Item> GOD_CLOTH=cloth("god_cloth_token","god_cloth","God Cloth",8);
     public static final RegistryObject<Item> ATHENA_ARMOR=cloth("athena_armor_token","athena_armor","Armadura de Atena",8);
+
+    static {
+        for (ArmorLine line : ArmorLine.values()) modeled(line);
+    }
+
+    /** Conjuntos originais com modelo 3D próprio. */
+    private static void modeled(ArmorLine line) {
+        ClothArmorMaterial material = new ClothArmorMaterial(line.id, line.tier, () -> Ingredient.of(COSMO_SHARD.get()));
+        ArmorItem.Type[] types = {ArmorItem.Type.HELMET, ArmorItem.Type.CHESTPLATE, ArmorItem.Type.LEGGINGS, ArmorItem.Type.BOOTS};
+        String[] names = {"helmet", "chestplate", "leggings", "boots"};
+        RegistryObject<Item>[] pieces = new RegistryObject[4];
+        for (int i = 0; i < 4; i++) {
+            ArmorItem.Type type = types[i];
+            pieces[i] = ITEMS.register(line.id + "_" + names[i], () -> new ModeledArmorItem(line, material, type, new Item.Properties()));
+        }
+        ARMOR_SETS.put(line.id, pieces);
+    }
 
     private static RegistryObject<Item> cloth(String tokenId,String setId,String name,int tier) {
         ClothArmorMaterial material=new ClothArmorMaterial(setId,tier);

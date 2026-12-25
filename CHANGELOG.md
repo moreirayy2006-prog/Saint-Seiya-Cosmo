@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.0 — 25/12/2026 (combate, árvore de técnicas e armaduras 3D)
+
+**Situação:** ainda não compilada com ForgeGradle nem testada no jogo.
+
+### Adicionado
+- Esquiva (G), defesa (H, segurar), combo corpo a corpo e custos de Cosmo, validados no servidor.
+- Árvore visual de 13 técnicas: as 4 do projeto e 9 novas, com nomes e efeitos próprios.
+- Ficha do personagem (K) com gasto de Training Points.
+- 5 armaduras originais com modelo 3D, textura e bônus de conjunto: Alvorada, Geada, Maré, Eclipse e Firmamento.
+- Receitas: armadura da Alvorada e Fragmento de Cosmo.
+- `/cosmo admin set <conjunto>` para testes.
+- `tools/generate_assets.py`: fonte das geometrias, texturas, ícones, receitas e textos.
+
 ## 0.2.0 — 24/12/2026 (estabilização e núcleo de RPG)
 
 **Situação:** ainda não compilada com ForgeGradle nem testada no jogo. Veja `docs/AUDITORIA_E_TESTES.md`.

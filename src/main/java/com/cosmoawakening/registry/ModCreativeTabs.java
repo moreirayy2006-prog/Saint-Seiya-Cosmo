@@ -1,6 +1,8 @@
 package com.cosmoawakening.registry;
 
 import com.cosmoawakening.CosmoAwakening;
+import com.cosmoawakening.content.ArmorLine;
+import net.minecraft.world.item.Item;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -20,6 +22,9 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.COSMO_SHARD.get());
                         output.accept(ModItems.PEGASUS_CLOTH_TOKEN.get());
                         output.accept(ModItems.COSMO_FOCUS.get());
+                        for (ArmorLine line : ArmorLine.values()) {
+                            for (RegistryObject<Item> piece : ModItems.ARMOR_SETS.get(line.id)) output.accept(piece.get());
+                        }
                         output.accept(ModItems.DRAGON_CLOTH.get()); output.accept(ModItems.CYGNUS_CLOTH.get());
                         output.accept(ModItems.ANDROMEDA_CLOTH.get()); output.accept(ModItems.PHOENIX_CLOTH.get());
                         output.accept(ModItems.UNICORN_CLOTH.get()); output.accept(ModItems.LIONET_CLOTH.get());

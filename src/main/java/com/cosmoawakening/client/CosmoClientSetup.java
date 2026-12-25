@@ -1,6 +1,8 @@
 package com.cosmoawakening.client;
 
 import com.cosmoawakening.CosmoAwakening;
+import com.cosmoawakening.client.model.ArmorModels;
+import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraft.client.KeyMapping;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
@@ -30,6 +32,11 @@ public final class CosmoClientSetup {
         event.register(DODGE);
         event.register(GUARD);
         event.register(CHARACTER);
+    }
+
+    @SubscribeEvent
+    public static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        ArmorModels.register(event);
     }
 
     @SubscribeEvent
