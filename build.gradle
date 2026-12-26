@@ -5,7 +5,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '[6.0,6.2)'
 }
 
-version = '0.3.0'
+version = '0.4.0'
 group = 'com.cosmoawakening'
 base {
     archivesName = 'cosmoawakening'
@@ -61,7 +61,12 @@ tasks.register('coreTest', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'com.cosmoawakening.system.CosmoRulesTest'
 }
-tasks.named('check') { dependsOn 'coreTest' }
+tasks.register('contentTest', JavaExec) {
+    group = 'verification'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.cosmoawakening.content.ContentTest'
+}
+tasks.named('check') { dependsOn 'coreTest', 'contentTest' }
 
 jar {
     // Converte os nomes oficiais para os nomes usados pelo jogo em produção.

@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.4.0 — 26/12/2026 (mestres, inimigos, chefes, regiões e campanha)
+
+**Situação:** ainda não compilada com ForgeGradle nem testada no jogo. Veja `docs/AUDITORIA_E_TESTES.md`.
+
+### Adicionado
+- Cinco regiões como dimensões próprias: Santuário, Asgard, Reino Submarino, Mundo dos Mortos e Elíseos.
+  Na primeira visita cada uma ganha praça, arena com o Selo do Desafio e templo do mestre com baú.
+- Campanha original "Os Selos do Firmamento": 11 missões (prólogo e 5 capítulos), pré-requisitos,
+  recompensas entregues pelo servidor e diário (tecla J).
+- Cinco mestres com modelo próprio, conversa com opções e uma prova por dia.
+- Cinco guerreiros regionais com modelo próprio e disparo de Cosmo.
+- Cinco chefes com modelo próprio, três fases, barra de vida, ataques anunciados e recompensa para quem lutou.
+- Astrolábio e tela de viagem.
+- Comandos `/cosmo journey`, `/cosmo travel`, `/cosmo admin spawn` e `/cosmo admin campaign`.
+- Testes de consistência da campanha, personagens, diálogos e traduções (tarefa `contentTest`).
+
+### Alterado
+- Protocolo de rede `3`: cliente e servidor precisam da mesma versão do mod.
+- Técnicas não atingem os mestres novos.
+- Meditações e recompensas de missão alimentam o mesmo contador de despertar.
+
 ## 0.3.0 — 25/12/2026 (combate, árvore de técnicas e armaduras 3D)
 
 **Situação:** ainda não compilada com ForgeGradle nem testada no jogo.
