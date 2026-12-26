@@ -10,6 +10,14 @@ jobs:
           distribution: temurin
           java-version: '17'
       - run: bash ./gradlew build --stacktrace
+      - name: Conferir o conteúdo do JAR
+        run: |
+          jar=$(ls build/libs/*.jar)
+          echo "$jar ($(stat -c %s "$jar") bytes)"
+          unzip -p "$jar" META-INF/mods.toml | grep -E '^(modId|version)'
+          echo "classes: $(unzip -Z1 "$jar" | grep -c '\.class$')"
+          echo "arquivos de assets e data: $(unzip -Z1 "$jar" | grep -cE '^(assets|data)/.*[^/]$')"
+          if unzip -Z1 "$jar" | grep -qE 'gametest/|structures/vazio'; then echo "o JAR contém arquivos de teste"; exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
           name: cosmoawakening-jar

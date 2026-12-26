@@ -32,6 +32,10 @@ minecraft {
         server {
             args '--nogui'
         }
+        // Servidor sem tela que roda os testes do pacote gametest e encerra (tarefa runGameTestServer).
+        gameTestServer {
+            property 'forge.enabledGameTestNamespaces', 'cosmoawakening'
+        }
     }
 }
 
@@ -69,6 +73,9 @@ tasks.register('contentTest', JavaExec) {
 tasks.named('check') { dependsOn 'coreTest', 'contentTest' }
 
 jar {
+    // Os testes dentro do jogo e a estrutura deles não vão para o JAR.
+    exclude 'com/cosmoawakening/gametest/**'
+    exclude 'data/cosmoawakening/structures/**'
     // Converte os nomes oficiais para os nomes usados pelo jogo em produção.
     finalizedBy 'reobfJar'
     manifest {
