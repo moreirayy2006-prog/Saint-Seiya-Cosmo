@@ -1,5 +1,7 @@
 package com.cosmoawakening.system;
 
+import com.cosmoawakening.campaign.Progress;
+import com.cosmoawakening.content.ObjectiveType;
 import com.cosmoawakening.item.ClothArmorMaterial;
 import com.cosmoawakening.network.CosmoNetwork;
 import net.minecraft.ChatFormatting;
@@ -47,16 +49,10 @@ public class CosmoEvents {
         CosmoData.set(player, CosmoData.MEDITATION_TICKS, 0);
         CosmoData.addTrainingPoints(player, 1);
         CosmoData.setCosmo(player, CosmoData.getCosmo(player) + 10);
-        int total = CosmoData.get(player, CosmoData.TRAINING_TOTAL) + 1;
-        CosmoData.set(player, CosmoData.TRAINING_TOTAL, total);
-        int awakening = CosmoRules.awakeningFor(total);
-        if (awakening > CosmoData.getAwakening(player)) {
-            CosmoData.setAwakening(player, awakening);
-            player.sendSystemMessage(Component.literal("Seu Cosmo evoluiu! Sentido despertado: " + awakening)
-                    .withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD));
-        }
+        CosmoData.addTraining(player, 1);
         player.sendSystemMessage(Component.literal("Meditação concluída: +1 Training Point, +10 Cosmo.")
                 .withStyle(ChatFormatting.AQUA));
+        Progress.record(player, ObjectiveType.MEDITATE);
     }
 
     private static void interrupt(ServerPlayer player) {

@@ -22,6 +22,8 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.COSMO_SHARD.get());
                         output.accept(ModItems.PEGASUS_CLOTH_TOKEN.get());
                         output.accept(ModItems.COSMO_FOCUS.get());
+                        output.accept(ModItems.ASTROLABE.get());
+                        output.accept(ModItems.CHALLENGE_SEAL.get());
                         for (ArmorLine line : ArmorLine.values()) {
                             for (RegistryObject<Item> piece : ModItems.ARMOR_SETS.get(line.id)) output.accept(piece.get());
                         }

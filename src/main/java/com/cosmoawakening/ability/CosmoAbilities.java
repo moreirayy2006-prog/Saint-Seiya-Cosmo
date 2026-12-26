@@ -1,5 +1,8 @@
 package com.cosmoawakening.ability;
 
+import com.cosmoawakening.campaign.Progress;
+import com.cosmoawakening.content.ObjectiveType;
+import com.cosmoawakening.entity.MasterEntity;
 import com.cosmoawakening.system.CosmoCombat;
 import com.cosmoawakening.system.CosmoData;
 import com.cosmoawakening.system.CosmoNpcSystem;
@@ -78,6 +81,7 @@ public final class CosmoAbilities {
         } finally {
             CosmoCombat.casting = false;
         }
+        Progress.record(player, ObjectiveType.CAST);
         player.displayClientMessage(Component.literal(t.label + "!").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), true);
         return true;
     }
@@ -251,7 +255,7 @@ public final class CosmoAbilities {
                 e != player && e.isAlive() && !e.isInvulnerable()
                         && !(e instanceof ArmorStand)
                         && !(e instanceof AbstractVillager)
-                        && !CosmoNpcSystem.isMaster(e)
+                        && !CosmoNpcSystem.isMaster(e) && !(e instanceof MasterEntity)
                         && !player.isAlliedTo(e)
                         && !(e instanceof TamableAnimal pet && pet.isOwnedBy(player))
                         && !(e instanceof Player other && !player.canHarmPlayer(other))

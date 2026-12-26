@@ -1,6 +1,10 @@
 package com.cosmoawakening.client;
 
 import com.cosmoawakening.ability.Technique;
+import com.cosmoawakening.campaign.CampaignText;
+import com.cosmoawakening.content.MasterType;
+import com.cosmoawakening.content.Quest;
+import com.cosmoawakening.content.QuestBook;
 import com.cosmoawakening.network.CosmoSnapshot;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -48,6 +52,22 @@ public final class CosmoHudOverlay implements IGuiOverlay {
         if (data.meditationGoal() > 0) {
             graphics.drawString(font, Component.translatable("hud.cosmoawakening.meditating"), X, y, 0xD9A6FF);
             bar(graphics, y + 11, data.meditationTicks(), data.meditationGoal(), 0xFFB56BFF);
+            y += 20;
+        }
+        if (data.quest() < QuestBook.QUESTS.size()) {
+            Quest quest = QuestBook.QUESTS.get(data.quest());
+            for (int i = 0; i < quest.objectives().size(); i++) {
+                Quest.Objective objective = quest.objectives().get(i);
+                if (data.questProgress(i) >= objective.count()) continue;
+                graphics.drawString(font, Component.literal("* ").append(CampaignText.objective(objective, data.questProgress(i))),
+                        X, y, 0xC8CCDA);
+                y += 11;
+            }
+        }
+        if (data.trial() >= 0) {
+            MasterType master = MasterType.byIndex(data.trial());
+            graphics.drawString(font, ClientText.screen("journal_trial", CampaignText.master(master), data.trialProgress(),
+                    master.trialGoal), X, y, 0xFFF29E);
         }
     }
 

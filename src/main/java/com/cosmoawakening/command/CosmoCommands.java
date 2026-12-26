@@ -93,7 +93,7 @@ public class CosmoCommands {
     }
 
     private static int help(CommandSourceStack source) {
-        source.sendSuccess(() -> Component.literal("Saint Seiya: Cosmo Awakening — Comandos\n/cosmo status\n/cosmo meditate\n/cosmo train <strength|resistance|speed|control|spirit>\n/cosmo quest\n/cosmo quest claim\n/cosmo skill\n/cosmo skill unlock <técnica>\n/cosmo cast <técnica>\n/cosmo saga [start <sanctuary|asgard|poseidon|hades>|advance]\n/cosmo armory\nSomente operador:\n/cosmo saga enter\n/cosmo region build <sanctuary|asgard|poseidon|hades>\n/cosmo admin set <conjunto>\n/cosmo admin tp <quantidade>\n/cosmo admin awaken <0-8>\n/cosmo admin master <dohko|mu|marin|shaka>\n/cosmo admin boss <sanctuary|asgard|poseidon|hades>")
+        source.sendSuccess(() -> Component.literal("Saint Seiya: Cosmo Awakening — Comandos\n/cosmo status\n/cosmo meditate\n/cosmo train <strength|resistance|speed|control|spirit>\n/cosmo quest\n/cosmo quest claim\n/cosmo skill\n/cosmo skill unlock <técnica>\n/cosmo cast <técnica>\n/cosmo saga [start <sanctuary|asgard|poseidon|hades>|advance]\n/cosmo armory\n/cosmo journey\nTeclas: M meditar, R técnica, V próxima, G esquivar, H defender, K ficha, J diário.\nSomente operador:\n/cosmo saga enter\n/cosmo region build <sanctuary|asgard|poseidon|hades>\n/cosmo admin set <conjunto>\n/cosmo admin tp <quantidade>\n/cosmo admin awaken <0-8>\n/cosmo admin master <dohko|mu|marin|shaka>\n/cosmo admin boss <sanctuary|asgard|poseidon|hades>\n/cosmo travel <santuario|asgard|submarino|submundo|eliseos|home>\n/cosmo admin spawn <master|warrior|boss> <nome>\n/cosmo admin campaign <skip|reset>")
                 .withStyle(ChatFormatting.AQUA), false);
         return 1;
     }
@@ -167,6 +167,7 @@ public class CosmoCommands {
         message(p, "Bronze: Pégaso, Dragão, Cisne, Andrômeda, Fênix, Unicórnio e Lionet (despertar I-II).", ChatFormatting.WHITE);
         message(p, "Ouro: as 12 casas (despertar V). Asgard e Marinas (VI), Surplice (VII), God Cloth/Atena (VIII).", ChatFormatting.AQUA);
         message(p, "Originais com modelo 3D: Alvorada (II), Geada (III), Maré (V), Eclipse (VI) e Firmamento (VII).", ChatFormatting.LIGHT_PURPLE);
+        message(p, "Os conjuntos originais também são recompensas da campanha (/cosmo journey).", ChatFormatting.LIGHT_PURPLE);
         message(p, "Clique direito no token para receber Elmo, Peitoral, Grevas e Botas. Equipe as quatro peças para ativar os bônus.", ChatFormatting.GRAY);
         return 1;
     }

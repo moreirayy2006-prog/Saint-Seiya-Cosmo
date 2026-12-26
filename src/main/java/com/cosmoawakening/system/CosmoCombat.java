@@ -1,5 +1,7 @@
 package com.cosmoawakening.system;
 
+import com.cosmoawakening.campaign.Progress;
+import com.cosmoawakening.content.ObjectiveType;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -12,6 +14,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.phys.Vec3;
@@ -75,7 +78,21 @@ public class CosmoCombat {
         player.serverLevel().sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 0.1, player.getZ(),
                 8, 0.3, 0.05, 0.3, 0.02);
         sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.6F, 1.6F);
+        if (threatened(player)) creditDodge(player, s);
         return true;
+    }
+
+    /** Há um inimigo perto, mirando neste jogador. */
+    private static boolean threatened(ServerPlayer player) {
+        return !player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(5.0),
+                mob -> mob instanceof Enemy && mob.isAlive() && mob.getTarget() == player).isEmpty();
+    }
+
+    /** Cada esquiva conta no máximo uma vez para provas e missões. */
+    private static void creditDodge(ServerPlayer player, State s) {
+        if (s.dodgeCredited) return;
+        s.dodgeCredited = true;
+        Progress.record(player, ObjectiveType.DODGE);
     }
 
     /** O cliente renova a defesa enquanto a tecla está pressionada; sem renovação ela cai sozinha. */
@@ -122,7 +139,7 @@ public class CosmoCombat {
         if (s == null || player.level().getGameTime() >= s.invulnerableUntil) return;
         if (event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         event.setCanceled(true);
-        if (!s.dodgeCredited && event.getSource().getEntity() instanceof Enemy) s.dodgeCredited = true;
+        if (event.getSource().getEntity() instanceof Enemy) creditDodge(player, s);
     }
 
     @SubscribeEvent(priority = EventPriority.LOW)
@@ -145,6 +162,7 @@ public class CosmoCombat {
             CosmoData.setCosmo(player, CosmoData.getCosmo(player) - cost);
             event.setAmount(event.getAmount() * (1.0F - CosmoRules.guardReduction(CosmoData.get(player, CosmoData.RESISTANCE))));
             sound(player, SoundEvents.SHIELD_BLOCK, 1.0F, 1.0F);
+            if (source.getEntity() instanceof Enemy) Progress.record(player, ObjectiveType.BLOCK);
         } else {
             CosmoData.setCosmo(player, 0);
             event.setAmount(event.getAmount() * 0.8F);
@@ -166,6 +184,7 @@ public class CosmoCombat {
             s.comboUntil = now + CosmoRules.COMBO_WINDOW_TICKS;
             s.lastComboTick = now;
             CosmoData.setCosmo(player, CosmoData.getCosmo(player) + 2);
+            Progress.record(player, ObjectiveType.MELEE_HIT);
         }
         event.setAmount(event.getAmount() * CosmoRules.comboMultiplier(s.combo));
     }

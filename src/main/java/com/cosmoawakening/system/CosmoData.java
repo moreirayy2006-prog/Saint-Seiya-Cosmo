@@ -2,7 +2,9 @@ package com.cosmoawakening.system;
 
 import com.cosmoawakening.ability.Technique;
 import com.cosmoawakening.item.ClothArmorMaterial;
+import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ArmorItem;
@@ -48,6 +50,18 @@ public final class CosmoData {
     public static void setAwakening(ServerPlayer player, int value) { set(player, AWAKENING, Math.min(CosmoRules.MAX_AWAKENING, value)); }
     public static int getTrainingPoints(ServerPlayer player) { return get(player, TRAINING_POINTS); }
     public static void addTrainingPoints(ServerPlayer player, int amount) { set(player, TRAINING_POINTS, getTrainingPoints(player) + amount); }
+    /** Soma meditações equivalentes e aplica o despertar conquistado. */
+    public static void addTraining(ServerPlayer player, int amount) {
+        int total = get(player, TRAINING_TOTAL) + amount;
+        set(player, TRAINING_TOTAL, total);
+        int awakening = CosmoRules.awakeningFor(total);
+        if (awakening > getAwakening(player)) {
+            setAwakening(player, awakening);
+            player.sendSystemMessage(Component.literal("Seu Cosmo evoluiu! Sentido despertado: " + awakening)
+                    .withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD));
+        }
+    }
+
     public static void setMeditating(ServerPlayer player, boolean value) {
         player.getPersistentData().putBoolean(MEDITATING, value);
         set(player, MEDITATION_TICKS, 0);

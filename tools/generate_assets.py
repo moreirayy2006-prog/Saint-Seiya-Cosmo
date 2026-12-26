@@ -8,6 +8,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import armor  # noqa: E402
 import characters  # noqa: E402
 import lang  # noqa: E402
+import lang_story  # noqa: E402,F401  (registra os textos da campanha)
+import world  # noqa: E402
 from geometry import cubes_of, java_class, java_model, pack, paint  # noqa: E402
 from png import Canvas, rgb  # noqa: E402
 
@@ -104,9 +106,30 @@ def generate_recipes():
         'result': {'item': 'cosmoawakening:cosmo_shard', 'count': 2}})
 
 
+def generate_world():
+    for region in world.DIMENSION_TYPES:
+        write_json(DATA / 'dimension_type' / (region + '.json'), world.DIMENSION_TYPES[region])
+        write_json(DATA / 'dimension' / (region + '.json'), world.dimension(region))
+        write_json(DATA / 'worldgen/biome' / (region + '.json'), world.BIOMES[region])
+        write_json(DATA / 'loot_tables/chests' / (region + '.json'), world.CHESTS[region])
+    world.seal_top().save(ASSETS / 'textures/block/challenge_seal_top.png')
+    world.seal_side().save(ASSETS / 'textures/block/challenge_seal_side.png')
+    world.astrolabe().save(ASSETS / 'textures/item/astrolabe.png')
+    side = 'cosmoawakening:block/challenge_seal_side'
+    write_json(ASSETS / 'blockstates/challenge_seal.json',
+               {'variants': {'': {'model': 'cosmoawakening:block/challenge_seal'}}})
+    write_json(ASSETS / 'models/block/challenge_seal.json', {
+        'parent': 'minecraft:block/cube_bottom_top',
+        'textures': {'top': 'cosmoawakening:block/challenge_seal_top', 'bottom': side, 'side': side}})
+    write_json(ASSETS / 'models/item/challenge_seal.json', {'parent': 'cosmoawakening:block/challenge_seal'})
+    write_json(ASSETS / 'models/item/astrolabe.json',
+               {'parent': 'minecraft:item/generated', 'textures': {'layer0': 'cosmoawakening:item/astrolabe'}})
+
+
 if __name__ == '__main__':
     generate_armor()
     generate_characters()
     generate_recipes()
+    generate_world()
     merge_lang()
     print('idiomas: %d chaves geradas' % len(lang.ENTRIES))

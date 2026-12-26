@@ -1,0 +1,65 @@
+{
+  "has_precipitation": false,
+  "temperature": 1.2,
+  "downfall": 0.2,
+  "effects": {
+    "sky_color": 7910655,
+    "fog_color": 14214384,
+    "water_color": 4159204,
+    "water_fog_color": 1650523,
+    "mood_sound": {
+      "sound": "minecraft:ambient.cave",
+      "tick_delay": 6000,
+      "block_search_extent": 8,
+      "offset": 2.0
+    },
+    "grass_color": 10794074,
+    "foliage_color": 10794074
+  },
+  "spawners": {
+    "monster": [
+      {
+        "type": "cosmoawakening:warrior",
+        "weight": 10,
+        "minCount": 1,
+        "maxCount": 2
+      }
+    ]
+  },
+  "spawn_costs": {
+    "cosmoawakening:warrior": {
+      "charge": 0.7,
+      "energy_budget": 0.15
+    }
+  },
+  "carvers": {
+    "air": [
+      "minecraft:cave"
+    ]
+  },
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "minecraft:ore_coal_upper",
+      "minecraft:ore_coal_lower",
+      "minecraft:ore_iron_upper",
+      "minecraft:ore_iron_middle",
+      "minecraft:ore_iron_small",
+      "minecraft:ore_copper",
+      "minecraft:ore_gold"
+    ],
+    [],
+    [],
+    [
+      "minecraft:trees_savanna",
+      "minecraft:flower_warm",
+      "minecraft:patch_grass_savanna"
+    ],
+    []
+  ]
+}

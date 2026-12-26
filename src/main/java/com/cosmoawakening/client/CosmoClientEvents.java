@@ -2,8 +2,13 @@ package com.cosmoawakening.client;
 
 import com.cosmoawakening.CosmoAwakening;
 import com.cosmoawakening.client.screen.CharacterScreen;
+import com.cosmoawakening.client.screen.DialogueScreen;
+import com.cosmoawakening.client.screen.JournalScreen;
+import com.cosmoawakening.client.screen.TravelScreen;
 import com.cosmoawakening.network.CosmoActionPacket;
 import com.cosmoawakening.network.CosmoNetwork;
+import com.cosmoawakening.network.DialoguePacket;
+import com.cosmoawakening.network.TravelMenuPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
@@ -34,11 +39,17 @@ public final class CosmoClientEvents {
         else if (!held && guarding) send(new CosmoActionPacket(CosmoActionPacket.Action.GUARD, 0));
         guarding = held;
         while (CosmoClientSetup.CHARACTER.consumeClick()) mc.setScreen(new CharacterScreen());
+        while (CosmoClientSetup.JOURNAL.consumeClick()) mc.setScreen(new JournalScreen());
+        DialoguePacket dialogue = ClientPending.takeDialogue();
+        if (dialogue != null) mc.setScreen(new DialogueScreen(dialogue));
+        TravelMenuPacket travel = ClientPending.takeTravel();
+        if (travel != null) mc.setScreen(new TravelScreen(travel));
     }
 
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         ClientCosmoState.clear();
+        ClientPending.clear();
         guarding = false;
     }
 

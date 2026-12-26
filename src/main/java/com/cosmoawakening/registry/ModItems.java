@@ -5,6 +5,8 @@ import com.cosmoawakening.content.ArmorLine;
 import com.cosmoawakening.item.*;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -21,6 +23,8 @@ public final class ModItems {
     public static final RegistryObject<Item> COSMO_SHARD=ITEMS.register("cosmo_shard",()->new CosmoShardItem(new Item.Properties().stacksTo(64)));
     public static final RegistryObject<Item> PEGASUS_CLOTH_TOKEN=cloth("pegasus_cloth_token","pegasus_cloth","Pégaso",2);
     public static final RegistryObject<Item> COSMO_FOCUS=ITEMS.register("cosmo_focus",()->new CosmoFocusItem(new Item.Properties().stacksTo(1).durability(128)));
+    public static final RegistryObject<Item> ASTROLABE=ITEMS.register("astrolabe",()->new AstrolabeItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> CHALLENGE_SEAL=ITEMS.register("challenge_seal",()->new BlockItem(ModBlocks.CHALLENGE_SEAL.get(),new Item.Properties().rarity(Rarity.EPIC)));
 
     public static final RegistryObject<Item> DRAGON_CLOTH=cloth("dragon_cloth_token","dragon_cloth","Dragão",2);
     public static final RegistryObject<Item> CYGNUS_CLOTH=cloth("cygnus_cloth_token","cygnus_cloth","Cisne",2);

@@ -26,6 +26,17 @@ public enum WarriorType {
         this.armor = armor;
     }
 
+    /** Cor do Cosmo nos disparos. */
+    public int color() {
+        return switch (this) {
+            case RENEGADO -> 0xC23A2B;
+            case SENTINELA -> 0x9FD8F0;
+            case GUARDIAO -> 0x2FC4B8;
+            case SOMBRA -> 0x8E5BD9;
+            case VIGIA -> 0xF2CF66;
+        };
+    }
+
     public static WarriorType byIndex(int index) { return values()[Math.floorMod(index, values().length)]; }
 
     public static WarriorType byId(String id) {

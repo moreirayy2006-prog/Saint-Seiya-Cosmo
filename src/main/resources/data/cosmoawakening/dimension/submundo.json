@@ -1,0 +1,26 @@
+{
+  "type": "cosmoawakening:submundo",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "cosmoawakening:submundo",
+      "features": false,
+      "lakes": false,
+      "structure_overrides": [],
+      "layers": [
+        {
+          "block": "minecraft:bedrock",
+          "height": 1
+        },
+        {
+          "block": "minecraft:blackstone",
+          "height": 20
+        },
+        {
+          "block": "minecraft:soul_soil",
+          "height": 2
+        }
+      ]
+    }
+  }
+}
