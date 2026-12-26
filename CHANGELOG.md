@@ -1,8 +1,18 @@
 # Changelog
 
+## 0.4.1 — 26/12/2026 (correção da recompensa dos chefes)
+
+**Situação:** compila com o ForgeGradle (Forge 47.2.0) e passa nos 15 testes num servidor de Minecraft sem tela (fluxo `teste-servidor`). Ainda não foi jogada no cliente.
+
+### Corrigido
+- Quem desse só o golpe final num chefe não recebia fragmentos, TP nem progresso de campanha.
+
+### Adicionado
+- Teste com três jogadores: a recompensa vai para quem lutou e não para quem só olhou.
+
 ## 0.4.0 — 26/12/2026 (mestres, inimigos, chefes, regiões e campanha)
 
-**Situação:** compila com o ForgeGradle (Forge 47.2.0) no GitHub Actions e gera o JAR. Ainda não foi executada no Minecraft. Veja `docs/AUDITORIA_E_TESTES.md`.
+**Situação:** compila com o ForgeGradle (Forge 47.2.0) no GitHub Actions e gera o JAR. Na primeira execução em servidor, as 5 lutas de chefe falharam (corrigido na 0.4.1).
 
 ### Adicionado
 - Cinco regiões como dimensões próprias: Santuário, Asgard, Reino Submarino, Mundo dos Mortos e Elíseos.
@@ -15,7 +25,7 @@
 - Astrolábio e tela de viagem.
 - Comandos `/cosmo journey`, `/cosmo travel`, `/cosmo admin spawn` e `/cosmo admin campaign`.
 - Testes de consistência da campanha, personagens, diálogos e traduções (tarefa `contentTest`).
-- Testes dentro do jogo (GameTest) e o fluxo manual `teste-servidor` para rodá-los. Ainda não foram executados.
+- Testes dentro do jogo (GameTest) e o fluxo manual `teste-servidor` para rodá-los.
 
 ### Alterado
 - Protocolo de rede `3`: cliente e servidor precisam da mesma versão do mod.

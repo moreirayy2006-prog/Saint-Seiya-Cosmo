@@ -2,7 +2,7 @@
 
 RPG de Cosmo (mod de fã) para Minecraft Java 1.20.1, Forge 47.2.x e Java 17.
 
-**Versão 0.4.0:** em desenvolvimento. **Compila** com o Forge 47.2.0; **ainda não foi executada no Minecraft**.
+**Versão 0.4.1:** em desenvolvimento. **Compila** com o Forge 47.2.0 e **passa nos 15 testes num servidor de Minecraft sem tela**. **Ainda não foi jogada**: nada visual (modelos, HUD, telas, teclas) foi conferido.
 
 ## Baixar o JAR
 No GitHub: aba **Actions** → execução mais recente de **build** → **Artifacts** → `cosmoawakening-jar` (é preciso estar logado; o download vem em um ZIP com o JAR).

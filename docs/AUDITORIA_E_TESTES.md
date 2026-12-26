@@ -1,12 +1,13 @@
-# Auditoria e testes — versão 0.4.0 (26/12/2026)
+# Auditoria e testes — versão 0.4.1 (26/12/2026)
 
-**Resumo honesto:** o mod **compila** com o ForgeGradle e o Forge 47.2.0 (GitHub Actions), mas **nunca foi executado no Minecraft**: nem cliente, nem servidor. Trate a primeira execução como teste.
+**Resumo honesto:** o mod **compila** com o ForgeGradle e o Forge 47.2.0 e **passou nos 15 testes dentro do jogo** num servidor de Minecraft sem tela (GitHub Actions). **Ninguém jogou**: o cliente nunca foi aberto, então nada visual foi conferido.
 
 ## O que foi validado
 | Verificação | Resultado |
 |---|---|
 | Compilação com ForgeGradle, Forge 47.2.0 e Java 17 (workflow `build`) | Sem erros; o único aviso é o uso de APIs marcadas como antigas |
-| JAR gerado (`cosmoawakening-0.4.0.jar`) | 97 classes e 386 arquivos de recursos e dados; sem os arquivos de teste |
+| Testes dentro do jogo, servidor sem tela (workflow `teste-servidor`, código do commit `1053449`) | 15 de 15 aprovados |
+| JAR gerado (`cosmoawakening-0.4.1.jar`) | 97 classes e 386 arquivos de recursos e dados; sem os arquivos de teste |
 | Regras de Cosmo, despertar, técnicas e armaduras (`coreTest`, JDK 17) | 167 verificações aprovadas |
 | Consistência da campanha, personagens, diálogos e traduções (`contentTest`, JDK 17) | 1857 verificações aprovadas |
 | Checagem de tipos de todo o código contra substitutos das classes do Minecraft/Forge | Sem erros |
@@ -18,6 +19,9 @@
 | Modelos das armaduras e dos 15 personagens | Pré-visualizados fora do jogo (não é o renderizador do Minecraft) |
 
 As checagens locais (substitutos e comparação de nomes) foram feitas antes de existir a compilação real; ela confirmou as assinaturas.
+
+## Erro achado pelo teste de servidor (corrigido na 0.4.1)
+Quem desse só o golpe final num chefe não recebia fragmentos, TP nem progresso: o jogo processa a morte antes de o mod anotar o atacante. Na primeira execução, 9 de 14 testes passaram e as 5 lutas de chefe falharam por isso. Depois da correção, e com um teste novo de recompensa, 15 de 15 passaram.
 
 ## Problemas achados na revisão do código novo (corrigidos antes da entrega)
 Vale conferir estes pontos com atenção no jogo:
@@ -40,34 +44,36 @@ Vale conferir estes pontos com atenção no jogo:
 | Compatibilidade | Atributos sobrescreviam o valor base |
 | Menor | Nomes faltando em `en_us`, classe sem uso, sem Gradle Wrapper |
 
-## Testes dentro do jogo (escritos, compilados, **ainda não executados**)
-Ficam em `src/main/java/com/cosmoawakening/gametest` e não entram no JAR. Rodam num servidor sem tela:
+## Testes dentro do jogo (15 de 15 aprovados em 26/12/2026)
+Ficam em `src/main/java/com/cosmoawakening/gametest` e não entram no JAR. Rodam num servidor sem tela e chamam as funções do servidor diretamente, sem teclado nem pacotes de um cliente:
 
 | Teste | O que confere |
 |---|---|
 | regiões | as cinco dimensões existem; selo, chegada livre, mestre e baú com a tabela certa |
 | surgimento | cada região tem um lugar onde o guerreiro pode surgir sozinho |
-| chefes (5) | surgem com a vida certa, lutam nas três fases, morrem e entregam a recompensa |
+| chefes (5) | surgem com a vida certa, ficam em campo com a vida cheia, em 50% e em 20% sem erro, morrem e entregam a recompensa |
+| recompensa | com três jogadores: quem lutou recebe, inclusive o do golpe final; quem só olhou não |
 | guerreiros | atacam o jogador e contam para a missão |
 | defesa | esquiva evita o golpe; defesa reduz de frente e não protege as costas |
 | técnicas | as 13 desbloqueiam, gastam Cosmo, respeitam a recarga e ferem (a Muralha protege) |
-| campanha | as 11 missões entregam regiões, armaduras, Astrolábio, TP e despertar |
+| campanha | com os objetivos registrados direto, as 11 missões entregam regiões, armaduras, Astrolábio, TP e despertar |
 | mestres | prova dá o atributo uma vez por dia e o servidor recusa conversa à distância |
 | viagem | exige Astrolábio e região liberada; o retorno volta ao ponto de partida |
 | dados | receitas e tabelas de saque carregam |
 
-Para rodar é preciso aceitar o EULA do Minecraft: fluxo `teste-servidor` no GitHub ou `run/eula.txt` + `gradlew runGameTestServer`.
+Para rodar de novo é preciso aceitar o EULA do Minecraft: fluxo `teste-servidor` no GitHub ou `run/eula.txt` + `gradlew runGameTestServer`.
 
 ## O que NÃO foi feito
-- Execução do cliente, do servidor dedicado ou dos testes dentro do jogo.
+- Abrir o cliente ou jogar de fato.
 - Qualquer teste visual: modelos, telas, HUD, teclas e animações.
-- Multiplayer e equilíbrio.
+- Servidor dedicado comum, com o JAR na pasta `mods` (os testes rodam no ambiente de desenvolvimento).
+- Multiplayer com clientes reais e equilíbrio.
 
 ## Roteiro de teste humano
 Use um mundo novo, com cheats.
 
 ### Base
-1. Baixar o JAR do GitHub Actions (ou `gradlew.bat build` / `./gradlew build`, que cria `build/libs/cosmoawakening-0.4.0.jar`).
+1. Baixar o JAR do GitHub Actions (ou `gradlew.bat build` / `./gradlew build`, que cria `build/libs/cosmoawakening-0.4.1.jar`).
 2. O Forge 47.2.x chega ao menu principal com o JAR na pasta `mods` e o mundo abre.
 3. O chat apresenta a campanha; o HUD aparece no canto superior esquerdo; J abre o diário.
 4. M: a barra enche em 60 s, a primeira missão conclui e você recebe o Astrolábio.
@@ -88,7 +94,7 @@ Use um mundo novo, com cheats.
 15. Mestres, guerreiros e chefes com textura e proporções corretas.
 
 ### Multiplayer
-16. Servidor dedicado (o fluxo `teste-servidor` ou `gradlew runServer`, aceitando o EULA): inicia sem erro de classe de cliente.
+16. Servidor dedicado com o JAR na pasta `mods` (aceitando o EULA): inicia sem erro e um cliente consegue entrar.
 17. Dois jogadores: progresso separado, chefe recompensa os dois, jogador sem OP não usa `travel` nem `admin`.
 
 Se algo falhar, envie o final da saída do Gradle ou o arquivo `logs/latest.log` / relatório em `crash-reports/`.
