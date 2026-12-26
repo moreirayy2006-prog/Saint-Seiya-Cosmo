@@ -1,10 +1,12 @@
 # Auditoria e testes — versão 0.4.0 (26/12/2026)
 
-**Resumo honesto:** o código passa em todas as verificações possíveis neste ambiente, mas **nunca foi compilado com o ForgeGradle nem executado no Minecraft**. Os servidores do Forge, da Mojang e do Gradle são bloqueados aqui. Trate a primeira execução como teste.
+**Resumo honesto:** o mod **compila** com o ForgeGradle e o Forge 47.2.0 (GitHub Actions), mas **nunca foi executado no Minecraft**: nem cliente, nem servidor. Trate a primeira execução como teste.
 
 ## O que foi validado
 | Verificação | Resultado |
 |---|---|
+| Compilação com ForgeGradle, Forge 47.2.0 e Java 17 (workflow `build`) | Sem erros; o único aviso é o uso de APIs marcadas como antigas |
+| JAR gerado (`cosmoawakening-0.4.0.jar`) | 97 classes e 386 arquivos de recursos e dados; sem os arquivos de teste |
 | Regras de Cosmo, despertar, técnicas e armaduras (`coreTest`, JDK 17) | 167 verificações aprovadas |
 | Consistência da campanha, personagens, diálogos e traduções (`contentTest`, JDK 17) | 1857 verificações aprovadas |
 | Checagem de tipos de todo o código contra substitutos das classes do Minecraft/Forge | Sem erros |
@@ -15,8 +17,7 @@
 | Chaves de tradução usadas no código, nos dois idiomas, com o número certo de espaços | Sem problemas |
 | Modelos das armaduras e dos 15 personagens | Pré-visualizados fora do jogo (não é o renderizador do Minecraft) |
 
-**Limite da checagem de tipos:** os substitutos foram escritos a partir do conhecimento das assinaturas da 1.20.1.
-Ela pega erros de Java, imports e coerência interna; só o ForgeGradle confirma as assinaturas reais.
+As checagens locais (substitutos e comparação de nomes) foram feitas antes de existir a compilação real; ela confirmou as assinaturas.
 
 ## Problemas achados na revisão do código novo (corrigidos antes da entrega)
 Vale conferir estes pontos com atenção no jogo:
@@ -39,16 +40,34 @@ Vale conferir estes pontos com atenção no jogo:
 | Compatibilidade | Atributos sobrescreviam o valor base |
 | Menor | Nomes faltando em `en_us`, classe sem uso, sem Gradle Wrapper |
 
+## Testes dentro do jogo (escritos, compilados, **ainda não executados**)
+Ficam em `src/main/java/com/cosmoawakening/gametest` e não entram no JAR. Rodam num servidor sem tela:
+
+| Teste | O que confere |
+|---|---|
+| regiões | as cinco dimensões existem; selo, chegada livre, mestre e baú com a tabela certa |
+| surgimento | cada região tem um lugar onde o guerreiro pode surgir sozinho |
+| chefes (5) | surgem com a vida certa, lutam nas três fases, morrem e entregam a recompensa |
+| guerreiros | atacam o jogador e contam para a missão |
+| defesa | esquiva evita o golpe; defesa reduz de frente e não protege as costas |
+| técnicas | as 13 desbloqueiam, gastam Cosmo, respeitam a recarga e ferem (a Muralha protege) |
+| campanha | as 11 missões entregam regiões, armaduras, Astrolábio, TP e despertar |
+| mestres | prova dá o atributo uma vez por dia e o servidor recusa conversa à distância |
+| viagem | exige Astrolábio e região liberada; o retorno volta ao ponto de partida |
+| dados | receitas e tabelas de saque carregam |
+
+Para rodar é preciso aceitar o EULA do Minecraft: fluxo `teste-servidor` no GitHub ou `run/eula.txt` + `gradlew runGameTestServer`.
+
 ## O que NÃO foi feito
-- Compilação com ForgeGradle e geração do JAR.
-- Execução do cliente, do servidor dedicado ou do workflow do GitHub.
-- Qualquer teste no jogo: visual, teclas, IA, dimensões, geração das estruturas, multiplayer e equilíbrio.
+- Execução do cliente, do servidor dedicado ou dos testes dentro do jogo.
+- Qualquer teste visual: modelos, telas, HUD, teclas e animações.
+- Multiplayer e equilíbrio.
 
 ## Roteiro de teste humano
 Use um mundo novo, com cheats.
 
 ### Base
-1. `gradlew.bat build` (Windows) ou `./gradlew build` termina sem erro e cria `build/libs/cosmoawakening-0.4.0.jar`.
+1. Baixar o JAR do GitHub Actions (ou `gradlew.bat build` / `./gradlew build`, que cria `build/libs/cosmoawakening-0.4.0.jar`).
 2. O Forge 47.2.x chega ao menu principal com o JAR na pasta `mods` e o mundo abre.
 3. O chat apresenta a campanha; o HUD aparece no canto superior esquerdo; J abre o diário.
 4. M: a barra enche em 60 s, a primeira missão conclui e você recebe o Astrolábio.
@@ -69,7 +88,7 @@ Use um mundo novo, com cheats.
 15. Mestres, guerreiros e chefes com textura e proporções corretas.
 
 ### Multiplayer
-16. Servidor dedicado (`gradlew runServer`, aceitando o EULA em `run/eula.txt`): inicia sem erro de classe de cliente.
+16. Servidor dedicado (o fluxo `teste-servidor` ou `gradlew runServer`, aceitando o EULA): inicia sem erro de classe de cliente.
 17. Dois jogadores: progresso separado, chefe recompensa os dois, jogador sem OP não usa `travel` nem `admin`.
 
 Se algo falhar, envie o final da saída do Gradle ou o arquivo `logs/latest.log` / relatório em `crash-reports/`.

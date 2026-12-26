@@ -2,7 +2,10 @@
 
 RPG de Cosmo (mod de fã) para Minecraft Java 1.20.1, Forge 47.2.x e Java 17.
 
-**Versão 0.4.0:** em desenvolvimento, **ainda não compilada com ForgeGradle nem testada no jogo**.
+**Versão 0.4.0:** em desenvolvimento. **Compila** com o Forge 47.2.0; **ainda não foi executada no Minecraft**.
+
+## Baixar o JAR
+No GitHub: aba **Actions** → execução mais recente de **build** → **Artifacts** → `cosmoawakening-jar` (é preciso estar logado; o download vem em um ZIP com o JAR).
 
 ## Compilar
 JDK 17 instalado, na pasta do projeto:
@@ -13,6 +16,12 @@ gradlew.bat build      # Windows
 ```
 
 O JAR sai em `build/libs/`. A tarefa `build` também roda os testes `coreTest` (regras) e `contentTest` (campanha e traduções).
+
+## Testes dentro do jogo
+O pacote `gametest` liga um servidor sem tela, carrega o mod e confere regiões, chefes, combate, técnicas, campanha, mestres e viagem. Ligar o servidor exige aceitar o [EULA do Minecraft](https://aka.ms/MinecraftEULA).
+
+- No GitHub: aba **Actions** → **teste-servidor** → **Run workflow**, marcando o aceite.
+- No computador: crie `run/eula.txt` com `eula=true` e rode `gradlew runGameTestServer`.
 
 ## Documentos
 - `GUIA_DO_JOGADOR.md` — instalação, teclas, regiões, campanha e comandos
@@ -33,5 +42,6 @@ O JAR sai em `build/libs/`. A tarefa `build` também roda os testes `coreTest` (
 | `network` | pacotes cliente-servidor |
 | `client` | HUD, telas, teclas, modelos e renderização |
 | `item`, `registry`, `command`, `quest` | itens, registros, comandos, missão inicial do protótipo |
+| `gametest` | testes dentro do jogo (não entram no JAR) |
 
 `tools/` tem os geradores dos modelos, texturas, ícones, receitas, dimensões e textos (Python puro; só a pré-visualização `render_preview.py` usa Pillow e numpy).

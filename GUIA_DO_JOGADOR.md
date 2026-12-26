@@ -1,13 +1,11 @@
 # Guia do jogador — Cosmo Awakening 0.4.0
 
-> Esta versão ainda não foi compilada com ForgeGradle nem testada no jogo. O que está descrito aqui é o que o código faz; algo pode falhar na prática. Faça backup do mundo ou use um mundo novo.
+> Esta versão compila, mas ainda não foi executada no Minecraft. O que está descrito aqui é o que o código faz; algo pode falhar na prática. Faça backup do mundo ou use um mundo novo.
 
 ## Instalação
-1. Instale o JDK 17 e compile: `gradlew.bat build` (Windows) ou `./gradlew build`. A primeira vez precisa de internet e demora.
+1. Pegue o JAR: no GitHub, aba **Actions** → execução mais recente de **build** → **Artifacts** → `cosmoawakening-jar` (extraia o ZIP). Ou compile no computador com o JDK 17: `gradlew.bat build` (Windows) ou `./gradlew build`; o JAR sai em `build/libs/`.
 2. Instale o Forge 47.2.x para Minecraft 1.20.1.
-3. Copie `build/libs/cosmoawakening-0.4.0.jar` para a pasta `mods`. Em servidor, o mesmo JAR vai no servidor e em cada cliente.
-
-Sem JDK local: envie o conteúdo da pasta do projeto para um repositório no GitHub; o workflow `build` gera o JAR como artefato `cosmoawakening-jar`.
+3. Copie `cosmoawakening-0.4.0.jar` para a pasta `mods`. Em servidor, o mesmo JAR vai no servidor e em cada cliente.
 
 O mod cria dimensões novas, por isso o Minecraft deve avisar que o mundo usa **configurações experimentais**. É o esperado.
 

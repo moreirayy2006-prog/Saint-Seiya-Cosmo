@@ -2,7 +2,7 @@
 
 ## 0.4.0 — 26/12/2026 (mestres, inimigos, chefes, regiões e campanha)
 
-**Situação:** ainda não compilada com ForgeGradle nem testada no jogo. Veja `docs/AUDITORIA_E_TESTES.md`.
+**Situação:** compila com o ForgeGradle (Forge 47.2.0) no GitHub Actions e gera o JAR. Ainda não foi executada no Minecraft. Veja `docs/AUDITORIA_E_TESTES.md`.
 
 ### Adicionado
 - Cinco regiões como dimensões próprias: Santuário, Asgard, Reino Submarino, Mundo dos Mortos e Elíseos.
@@ -15,6 +15,7 @@
 - Astrolábio e tela de viagem.
 - Comandos `/cosmo journey`, `/cosmo travel`, `/cosmo admin spawn` e `/cosmo admin campaign`.
 - Testes de consistência da campanha, personagens, diálogos e traduções (tarefa `contentTest`).
+- Testes dentro do jogo (GameTest) e o fluxo manual `teste-servidor` para rodá-los. Ainda não foram executados.
 
 ### Alterado
 - Protocolo de rede `3`: cliente e servidor precisam da mesma versão do mod.
