@@ -125,6 +125,44 @@ public final class CosmoGameTests {
     @GameTest(template = ARENA, batch = "chefe_aster", timeoutTicks = 900)
     public static void chefeAster(GameTestHelper helper) { duel(helper, BossType.ASTER); }
 
+    @GameTest(template = ARENA, batch = "recompensa", timeoutTicks = 400)
+    public static void recompensaDoChefeVaiSoParaQuemLutou(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer first = joinPlayer(helper, 14, 2, 26);
+        ServerPlayer finisher = joinPlayer(helper, 18, 2, 26);
+        ServerPlayer watcher = joinPlayer(helper, 16, 2, 28);
+        for (ServerPlayer player : List.of(first, finisher, watcher)) {
+            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100000, 4));
+        }
+        helper.onEachTick(() -> {
+            for (ServerPlayer player : List.of(first, finisher, watcher)) player.setHealth(player.getMaxHealth());
+        });
+        BlockPos seal = helper.absolutePos(new BlockPos(16, 2, 20));
+        check(ChallengeSealBlock.summon(level, seal, BossType.VAREK), "o chefe não surgiu");
+        CosmoBossEntity boss = level.getEntitiesOfClass(CosmoBossEntity.class, new AABB(seal).inflate(16.0)).get(0);
+        helper.runAfterDelay(100, () -> {
+            int firstBefore = CosmoData.getTrainingPoints(first);
+            int finisherBefore = CosmoData.getTrainingPoints(finisher);
+            int watcherBefore = CosmoData.getTrainingPoints(watcher);
+            boss.invulnerableTime = 0;
+            check(boss.hurt(level.damageSources().playerAttack(first), 5.0F), "o primeiro golpe não valeu");
+            boss.invulnerableTime = 0;
+            boss.hurt(level.damageSources().playerAttack(finisher), 100000.0F);
+            check(!boss.isAlive(), "o chefe não morreu");
+            int expected = 4 + 2 * BossType.VAREK.ordinal();
+            check(first.getInventory().countItem(ModItems.COSMO_SHARD.get()) >= expected, "quem lutou ficou sem fragmentos");
+            check(finisher.getInventory().countItem(ModItems.COSMO_SHARD.get()) >= expected, "o golpe final ficou sem fragmentos");
+            check(CosmoData.getTrainingPoints(first) == firstBefore + 3, "quem lutou ficou sem os TP");
+            check(CosmoData.getTrainingPoints(finisher) == finisherBefore + 3, "o golpe final ficou sem os TP");
+            check(watcher.getInventory().countItem(ModItems.COSMO_SHARD.get()) == 0, "quem só olhou ganhou fragmentos");
+            check(CosmoData.getTrainingPoints(watcher) == watcherBefore, "quem só olhou ganhou TP");
+            leave(helper, first);
+            leave(helper, finisher);
+            leave(helper, watcher);
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = ARENA, batch = "guerreiros", timeoutTicks = 600)
     public static void guerreirosAtacamEContamParaACampanha(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();

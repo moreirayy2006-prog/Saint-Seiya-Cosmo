@@ -370,6 +370,8 @@ public class CosmoBossEntity extends Monster {
         if (rewarded || !isDeadOrDying() || !(level() instanceof ServerLevel level)) return;
         rewarded = true;
         bar.removeAllPlayers();
+        // super.hurt chama die() antes de hurt() anotar o atacante: quem deu o golpe final entra aqui.
+        if (source.getEntity() instanceof ServerPlayer killer) participants.add(killer.getUUID());
         for (UUID id : participants) {
             ServerPlayer player = level.getServer().getPlayerList().getPlayer(id);
             if (player != null && player.level() == level && player.distanceToSqr(this) < 96.0 * 96.0) {
