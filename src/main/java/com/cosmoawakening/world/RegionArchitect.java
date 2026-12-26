@@ -25,6 +25,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
  */
 public final class RegionArchitect {
     private static final int PLAZA = 22;
+    private static final int GARDEN = 40;
     private static final int TEMPLE_BACK = -20;
     private static final int TEMPLE_FRONT = -13;
 
@@ -35,8 +36,8 @@ public final class RegionArchitect {
     public static void ensureBuilt(ServerLevel level, Region region) {
         RegionData data = RegionData.get(level);
         if (data.built()) return;
-        for (int cx = -2; cx <= 1; cx++) {
-            for (int cz = -2; cz <= 1; cz++) level.getChunk(cx, cz);
+        for (int cx = -3; cx <= 2; cx++) {
+            for (int cz = -3; cz <= 2; cz++) level.getChunk(cx, cz);
         }
         int floor = floorHeight(level, region);
         build(level, region, floor);
@@ -46,6 +47,13 @@ public final class RegionArchitect {
     /** Ponto de chegada do Astrolábio, ao sul da arena e virado para o templo. */
     public static BlockPos arrival(ServerLevel level, Region region) {
         return new BlockPos(0, RegionData.get(level).floorY() + 1, 16);
+    }
+
+    /** Em volta do centro, até esta distância, nenhum guerreiro surge sozinho. */
+    public static int safeRadius(Region region) {
+        // Os Elíseos são ilhas soltas: os vigias surgem no jardim em volta da praça, senão seria preciso
+        // construir pontes para alcançá-los.
+        return region == Region.ELISEOS ? PLAZA + 3 : 48;
     }
 
     private static int floorHeight(ServerLevel level, Region region) {
@@ -78,18 +86,24 @@ public final class RegionArchitect {
         arena(level, theme, floor);
         temple(level, region, theme, floor);
         ornaments(level, region, theme, floor);
+        if (region == Region.ELISEOS) outerGarden(level, theme, floor);
         master(level, region, floor);
     }
 
     private static void plaza(ServerLevel level, Region region, Theme theme, int floor) {
+        boolean terrain = region == Region.SANTUARIO || region == Region.ASGARD;
         for (int x = -PLAZA; x <= PLAZA; x++) {
             for (int z = -PLAZA; z <= PLAZA; z++) {
                 double distance = Math.sqrt(x * x + z * z);
                 if (distance > PLAZA + 0.5) continue;
+                // Em relevo natural limpa até a superfície, para a praça não virar uma caverna sob a montanha.
+                // Nas outras regiões não: acima do Reino Submarino ficam a barreira e a água.
+                int top = floor + 14;
+                if (terrain) top = Math.max(top, level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1);
                 set(level, x, floor, z, distance > PLAZA - 1.5 ? theme.accent : theme.floor);
                 int depth = region == Region.ELISEOS ? 2 + (int) ((PLAZA - distance) / 2.5) : 3;
                 for (int d = 1; d <= depth; d++) set(level, x, floor - d, z, theme.foundation);
-                for (int y = 1; y <= 14; y++) set(level, x, floor + y, z, Blocks.AIR);
+                for (int y = floor + 1; y <= top; y++) set(level, x, y, z, Blocks.AIR);
             }
         }
         for (int z = -11; z <= 17; z++) set(level, 0, floor, z, theme.accent);
@@ -180,6 +194,28 @@ public final class RegionArchitect {
                     set(level, x, floor + 1, z, (x + z) % 2 == 0 ? Blocks.OXEYE_DAISY : Blocks.ALLIUM);
                 }
             }
+        }
+    }
+
+    /** Anel de relva e árvores em volta da praça, com mureta: os Elíseos flutuam no vazio. */
+    private static void outerGarden(ServerLevel level, Theme theme, int floor) {
+        for (int x = -GARDEN; x <= GARDEN; x++) {
+            for (int z = -GARDEN; z <= GARDEN; z++) {
+                double distance = Math.sqrt(x * x + z * z);
+                if (distance <= PLAZA + 0.5 || distance > GARDEN + 0.5) continue;
+                set(level, x, floor, z, Blocks.GRASS_BLOCK);
+                int depth = 2 + (int) ((GARDEN - distance) / 4.0);
+                for (int d = 1; d <= depth; d++) set(level, x, floor - d, z, theme.foundation);
+                for (int y = 1; y <= 8; y++) set(level, x, floor + y, z, Blocks.AIR);
+                if (distance > GARDEN - 0.5) set(level, x, floor + 1, z, theme.accent);
+                else if (Math.floorMod(x * 31 + z * 17, 13) == 0) {
+                    set(level, x, floor + 1, z, Math.floorMod(x + z, 2) == 0 ? Blocks.OXEYE_DAISY : Blocks.ALLIUM);
+                }
+            }
+        }
+        for (int i = 0; i < 10; i++) {
+            double angle = Math.PI * 2 * i / 10 + Math.PI / 10;
+            garden(level, (int) Math.round(Math.cos(angle) * 32), (int) Math.round(Math.sin(angle) * 32), floor);
         }
     }
 

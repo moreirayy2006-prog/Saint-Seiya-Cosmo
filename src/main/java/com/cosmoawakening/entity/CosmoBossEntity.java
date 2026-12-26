@@ -28,6 +28,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
@@ -40,6 +41,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -94,12 +96,27 @@ public class CosmoBossEntity extends Monster {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(1, new HoldWhileAttackingGoal());
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.15, true));
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.8));
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 16.0F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+    }
+
+    /** Enquanto um ataque está em curso o chefe não persegue: é isso que torna os avisos justos. */
+    private final class HoldWhileAttackingGoal extends Goal {
+        private HoldWhileAttackingGoal() { setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK)); }
+
+        @Override
+        public boolean canUse() { return attack != null; }
+
+        @Override
+        public boolean canContinueToUse() { return attack != null; }
+
+        @Override
+        public void start() { getNavigation().stop(); }
     }
 
     public BossType boss() { return BossType.byIndex(entityData.get(BOSS)); }
@@ -280,9 +297,10 @@ public class CosmoBossEntity extends Monster {
         }
         for (Player player : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(12.0, 4.0, 12.0))) {
             if (horizontalDistance(player.position()) > 12.0 || !hasLineOfSight(player)) continue;
+            // O dano empurra para longe; o puxão vem depois para prevalecer.
+            CosmoAttacks.hit(this, player, damage() * 0.6F);
             Vec3 toBoss = position().subtract(player.position()).normalize();
             player.setDeltaMovement(toBoss.x * 1.3, 0.35, toBoss.z * 1.3);
-            CosmoAttacks.hit(this, player, damage() * 0.6F);
             player.hurtMarked = true;
         }
         CosmoAttacks.sound(level, position(), SoundEvents.TRIDENT_RIPTIDE_1, 1.0F, 0.8F);

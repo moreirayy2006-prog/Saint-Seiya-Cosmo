@@ -3,6 +3,7 @@ package com.cosmoawakening.entity;
 import com.cosmoawakening.content.Region;
 import com.cosmoawakening.content.WarriorType;
 import com.cosmoawakening.registry.ModItems;
+import com.cosmoawakening.world.RegionArchitect;
 import com.cosmoawakening.world.Regions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -33,6 +34,7 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
 
 import javax.annotation.Nullable;
@@ -59,11 +61,20 @@ public class CosmoWarriorEntity extends Monster {
     /** Condições do surgimento natural: longe do templo central e fora do modo pacífico. */
     public static boolean canSpawn(EntityType<CosmoWarriorEntity> type, ServerLevelAccessor level, MobSpawnType reason,
                                    BlockPos pos, RandomSource random) {
+        Region region = Regions.of(level.getLevel());
+        long safe = region == null ? 48 : RegionArchitect.safeRadius(region);
         return level.getDifficulty() != Difficulty.PEACEFUL
-                && (Math.abs(pos.getX()) > 48 || Math.abs(pos.getZ()) > 48)
+                && (long) pos.getX() * pos.getX() + (long) pos.getZ() * pos.getZ() > safe * safe
                 && random.nextInt(3) == 0
                 && Mob.checkMobSpawnRules(type, level, reason, pos, random);
     }
+
+    /**
+     * Monstros comuns recusam surgir em lugar claro. Os guerreiros não se importam com a luz: sem isto eles
+     * nunca apareceriam no Reino Submarino nem nos Elíseos, e a campanha ficaria travada.
+     */
+    @Override
+    public float getWalkTargetValue(BlockPos pos, LevelReader level) { return 0.0F; }
 
     @Override
     protected void defineSynchedData() {
