@@ -103,7 +103,7 @@ public class WorldCommands {
 
     private static int spawnBoss(ServerPlayer player, BossType type) {
         // O chefe aparece alguns blocos à frente e usa este ponto como centro da arena.
-        return ChallengeSealBlock.summon(player.serverLevel(), player.blockPosition().south(9), type) ? 1 : 0;
+        return ChallengeSealBlock.summon(player.serverLevel(), player.blockPosition().south(9), type) != null ? 1 : 0;
     }
 
     private static int skip(ServerPlayer player) {

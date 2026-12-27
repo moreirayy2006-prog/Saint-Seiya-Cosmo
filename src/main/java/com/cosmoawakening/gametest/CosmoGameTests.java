@@ -145,8 +145,9 @@ public final class CosmoGameTests {
             for (ServerPlayer player : List.of(first, finisher, watcher)) player.setHealth(player.getMaxHealth());
         });
         BlockPos seal = helper.absolutePos(new BlockPos(16, 2, 20));
-        check(ChallengeSealBlock.summon(level, seal, BossType.VAREK), "o chefe não surgiu");
-        CosmoBossEntity boss = level.getEntitiesOfClass(CosmoBossEntity.class, new AABB(seal).inflate(16.0)).get(0);
+        // Usa o chefe devolvido: logo no primeiro tick a busca de entidades ainda pode não enxergá-lo.
+        CosmoBossEntity boss = ChallengeSealBlock.summon(level, seal, BossType.VAREK);
+        check(boss != null, "o chefe não surgiu");
         helper.runAfterDelay(100, () -> {
             int firstBefore = CosmoData.getTrainingPoints(first);
             int finisherBefore = CosmoData.getTrainingPoints(finisher);
@@ -453,14 +454,16 @@ public final class CosmoGameTests {
         ServerPlayer player = joinPlayer(helper, 16, 2, 26);
         player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100000, 3));
         BlockPos seal = helper.absolutePos(new BlockPos(16, 2, 20));
-        check(ChallengeSealBlock.summon(level, seal, type), "o chefe não surgiu");
-        List<CosmoBossEntity> found = level.getEntitiesOfClass(CosmoBossEntity.class, new AABB(seal).inflate(16.0));
-        check(found.size() == 1, "esperava um chefe, achei " + found.size());
-        CosmoBossEntity boss = found.get(0);
+        CosmoBossEntity boss = ChallengeSealBlock.summon(level, seal, type);
+        check(boss != null, "o chefe não surgiu");
         check(boss.boss() == type, "chefe errado");
         check(boss.getMaxHealth() == (float) type.health, "vida do chefe " + type.id);
         helper.onEachTick(() -> player.setHealth(player.getMaxHealth()));
-        helper.runAfterDelay(200, () -> boss.setHealth(boss.getMaxHealth() * 0.5F));
+        helper.runAfterDelay(200, () -> {
+            int bosses = level.getEntitiesOfClass(CosmoBossEntity.class, new AABB(seal).inflate(32.0)).size();
+            check(bosses == 1, "esperava um chefe, achei " + bosses);
+            boss.setHealth(boss.getMaxHealth() * 0.5F);
+        });
         helper.runAfterDelay(400, () -> boss.setHealth(boss.getMaxHealth() * 0.2F));
         helper.runAfterDelay(700, () -> {
             check(boss.isAlive(), "o chefe sumiu durante a luta");

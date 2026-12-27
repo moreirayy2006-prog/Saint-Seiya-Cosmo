@@ -26,6 +26,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
+import javax.annotation.Nullable;
+
 /** Clique no selo da arena para desafiar o chefe da região. */
 public class ChallengeSealBlock extends Block {
     public ChallengeSealBlock(Properties properties) { super(properties); }
@@ -54,14 +56,15 @@ public class ChallengeSealBlock extends Block {
         return InteractionResult.CONSUME;
     }
 
-    /** Faz o chefe surgir ao norte do selo. Também usado pelo comando de administrador. */
-    public static boolean summon(ServerLevel level, BlockPos seal, BossType type) {
+    /** Faz o chefe surgir ao norte do selo e o devolve. Também usado pelo comando de administrador. */
+    @Nullable
+    public static CosmoBossEntity summon(ServerLevel level, BlockPos seal, BossType type) {
         CosmoBossEntity boss = ModEntities.BOSS.get().create(level);
-        if (boss == null) return false;
+        if (boss == null) return null;
         boss.setBoss(type);
         boss.moveTo(seal.getX() + 0.5, seal.getY(), seal.getZ() - 5.5, 0.0F, 0.0F);
         boss.setHome(seal);
-        level.addFreshEntity(boss);
+        if (!level.addFreshEntity(boss)) return null;
         Vec3 at = boss.position();
         CosmoAttacks.line(level, at.add(0, 6, 0), at, type.color);
         CosmoAttacks.ring(level, at, 2.5, type.color);
@@ -71,7 +74,7 @@ public class ChallengeSealBlock extends Block {
         for (ServerPlayer nearby : level.players()) {
             if (nearby.distanceToSqr(at) < 64 * 64) nearby.sendSystemMessage(message);
         }
-        return true;
+        return boss;
     }
 
     private static InteractionResult refuse(ServerPlayer player, Component message) {
