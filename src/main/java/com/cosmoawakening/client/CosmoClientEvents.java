@@ -12,6 +12,7 @@ import com.cosmoawakening.network.TravelMenuPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.CustomizeGuiOverlayEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -44,6 +45,11 @@ public final class CosmoClientEvents {
         if (dialogue != null) mc.setScreen(new DialogueScreen(dialogue));
         TravelMenuPacket travel = ClientPending.takeTravel();
         if (travel != null) mc.setScreen(new TravelScreen(travel));
+    }
+
+    @SubscribeEvent
+    public static void onBossBar(CustomizeGuiOverlayEvent.BossEventProgress event) {
+        CosmoHudOverlay.bossBarDrawn(event.getY() + event.getIncrement());
     }
 
     @SubscribeEvent

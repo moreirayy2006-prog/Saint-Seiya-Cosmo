@@ -16,21 +16,28 @@ import net.minecraftforge.client.gui.overlay.IGuiOverlay;
 /** HUD no canto superior esquerdo: barra de Cosmo, despertar, TP, técnica e meditação. */
 public final class CosmoHudOverlay implements IGuiOverlay {
     public static final CosmoHudOverlay INSTANCE = new CosmoHudOverlay();
-    private static final int X = 6, Y = 6, WIDTH = 110;
+    private static final int X = 6, Y = 6, WIDTH = 110, SIDE = 180;
+    private static int bossBarsBottom;
 
     private CosmoHudOverlay() {}
+
+    /** Chamado a cada barra de chefe desenhada, com o ponto logo abaixo dela. */
+    static void bossBarDrawn(int bottom) { bossBarsBottom = Math.max(bossBarsBottom, bottom); }
 
     @Override
     public void render(ForgeGui gui, GuiGraphics graphics, float partialTick, int screenWidth, int screenHeight) {
         Minecraft mc = Minecraft.getInstance();
+        // As barras de chefe ficam no meio do alto; em janelas estreitas o painel desce para não se misturar.
+        int top = bossBarsBottom > 0 && screenWidth / 2 - 91 < SIDE ? bossBarsBottom : Y;
+        bossBarsBottom = 0;
         if (mc.player == null || mc.player.isSpectator() || mc.options.hideGui || mc.options.renderDebug
                 || !ClientCosmoState.hasData()) return;
         CosmoSnapshot data = ClientCosmoState.data();
         Font font = mc.font;
 
-        graphics.drawString(font, Component.translatable("hud.cosmoawakening.header", data.awakening(), data.trainingPoints()), X, Y, 0xFFFFFF);
-        bar(graphics, Y + 11, data.cosmo(), data.maxCosmo(), 0xFF35C8F0);
-        graphics.drawString(font, data.cosmo() + "/" + data.maxCosmo(), X + WIDTH + 5, Y + 10, 0x9FE8FF);
+        graphics.drawString(font, Component.translatable("hud.cosmoawakening.header", data.awakening(), data.trainingPoints()), X, top, 0xFFFFFF);
+        bar(graphics, top + 11, data.cosmo(), data.maxCosmo(), 0xFF35C8F0);
+        graphics.drawString(font, data.cosmo() + "/" + data.maxCosmo(), X + WIDTH + 5, top + 10, 0x9FE8FF);
 
         Technique technique = Technique.byIndex(data.technique());
         Component state = !data.techniqueUnlocked()
@@ -38,9 +45,9 @@ public final class CosmoHudOverlay implements IGuiOverlay {
                 : data.cooldownTicks() > 0
                 ? Component.literal(((data.cooldownTicks() + 19) / 20) + "s")
                 : Component.translatable("hud.cosmoawakening.ready");
-        graphics.drawString(font, ClientText.technique(technique).append(" - ").append(state), X, Y + 20, 0xFFD770);
+        graphics.drawString(font, ClientText.technique(technique).append(" - ").append(state), X, top + 20, 0xFFD770);
 
-        int y = Y + 31;
+        int y = top + 31;
         if (data.combo() >= 2) {
             graphics.drawString(font, Component.translatable("hud.cosmoawakening.combo", data.combo()), X, y, 0xFF9D5C);
             y += 11;

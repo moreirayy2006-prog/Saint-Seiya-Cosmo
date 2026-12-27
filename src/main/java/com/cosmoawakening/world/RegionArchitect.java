@@ -56,6 +56,11 @@ public final class RegionArchitect {
         return region == Region.ELISEOS ? PLAZA + 3 : 48;
     }
 
+    /** Distância máxima em que os guerreiros surgem: nos Elíseos só no jardim, não nas ilhas inalcançáveis. */
+    public static int spawnLimit(Region region) {
+        return region == Region.ELISEOS ? GARDEN : Integer.MAX_VALUE;
+    }
+
     private static int floorHeight(ServerLevel level, Region region) {
         return switch (region) {
             case SUBMARINO -> 13;
@@ -86,7 +91,10 @@ public final class RegionArchitect {
         arena(level, theme, floor);
         temple(level, region, theme, floor);
         ornaments(level, region, theme, floor);
-        if (region == Region.ELISEOS) outerGarden(level, theme, floor);
+        if (region == Region.ELISEOS) {
+            outerGarden(level, theme, floor);
+            distantIslands(level, theme, floor);
+        }
         master(level, region, floor);
     }
 
@@ -216,6 +224,33 @@ public final class RegionArchitect {
         for (int i = 0; i < 10; i++) {
             double angle = Math.PI * 2 * i / 10 + Math.PI / 10;
             garden(level, (int) Math.round(Math.cos(angle) * 32), (int) Math.round(Math.sin(angle) * 32), floor);
+        }
+    }
+
+    /** Ilhas soltas ao longe, só paisagem. Cada linha: x, z, altura sobre a praça e raio. */
+    private static final int[][] ISLANDS = {
+            {-62, -34, 6, 7}, {58, -48, -4, 9}, {72, 22, 10, 6}, {-70, 30, -8, 8},
+            {8, -78, 14, 10}, {-20, 74, -2, 6}, {46, 62, 4, 5}};
+
+    private static void distantIslands(ServerLevel level, Theme theme, int floor) {
+        for (int[] island : ISLANDS) {
+            int cx = island[0], cz = island[1], top = floor + island[2], radius = island[3];
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    double distance = Math.sqrt(dx * dx + dz * dz);
+                    if (distance > radius + 0.5) continue;
+                    int x = cx + dx, z = cz + dz;
+                    set(level, x, top, z, Blocks.GRASS_BLOCK);
+                    // Cone invertido e irregular por baixo.
+                    int depth = 1 + (int) ((radius - distance) * 0.9) + Math.floorMod(x * 73 + z * 151, 3);
+                    for (int d = 1; d <= depth; d++) set(level, x, top - d, z, d <= 2 ? Blocks.DIRT : theme.foundation);
+                    if (Math.floorMod(x * 31 + z * 17, 11) == 0) {
+                        set(level, x, top + 1, z, Math.floorMod(x + z, 2) == 0 ? Blocks.OXEYE_DAISY : Blocks.ALLIUM);
+                    }
+                }
+            }
+            garden(level, cx, cz, top);
+            if (radius >= 8) garden(level, cx + radius / 2, cz - radius / 2, top);
         }
     }
 

@@ -45,6 +45,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -526,16 +528,23 @@ public final class ClientSmokeTest {
         step("ir ao Santuário para lutar").ticks(200).timeout(1200)
                 .start(() -> server(player -> Travel.travelTo(player, Region.SANTUARIO)))
                 .until(() -> mc.screen == null && inRegion(Region.SANTUARIO));
-        step("chamar o chefe").ticks(60).start(() -> {
+        step("chamar o chefe").ticks(20).start(() -> {
             clean(true);
             server(player -> {
                 ServerLevel level = player.serverLevel();
                 int floor = RegionData.get(level).floorY();
+                // Jogador invulnerável nem é visto pelos monstros: para a luta, só muito resistente.
+                player.getAbilities().invulnerable = false;
+                player.onUpdateAbilities();
+                player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 20 * 60, 4));
                 player.teleportTo(level, 0.5, floor + 1, 14.5, 180.0F, 6.0F);
                 ChallengeSealBlock.summon(level, new BlockPos(0, floor + 1, 0), BossType.VAREK);
             });
         }).end(() -> shot("60-luta"));
-        step("luta em andamento").ticks(45).end(() -> shot("61-luta"));
+        step("o chefe se aproxima").ticks(40).timeout(300).until(() -> bossWithin(6.0)).end(() -> {
+            check(bossWithin(6.0), "o chefe vem atrás do jogador");
+            shot("61-luta");
+        });
         step("mais um momento da luta").ticks(45).end(() -> {
             check(count(CosmoBossEntity.class) == 1, "o chefe está na arena");
             shot("62-luta");
@@ -606,6 +615,11 @@ public final class ClientSmokeTest {
             if (type.isInstance(entity) && entity.isAlive()) total++;
         }
         return total;
+    }
+
+    private static boolean bossWithin(double distance) {
+        CosmoBossEntity boss = nearest(CosmoBossEntity.class, e -> true);
+        return boss != null && boss.distanceTo(Minecraft.getInstance().player) < distance;
     }
 
     private static boolean inRegion(Region region) {

@@ -63,8 +63,10 @@ public class CosmoWarriorEntity extends Monster {
                                    BlockPos pos, RandomSource random) {
         Region region = Regions.of(level.getLevel());
         long safe = region == null ? 48 : RegionArchitect.safeRadius(region);
+        long limit = region == null ? Integer.MAX_VALUE : RegionArchitect.spawnLimit(region);
+        long distance = (long) pos.getX() * pos.getX() + (long) pos.getZ() * pos.getZ();
         return level.getDifficulty() != Difficulty.PEACEFUL
-                && (long) pos.getX() * pos.getX() + (long) pos.getZ() * pos.getZ() > safe * safe
+                && distance > safe * safe && distance <= limit * limit
                 && random.nextInt(3) == 0
                 && Mob.checkMobSpawnRules(type, level, reason, pos, random);
     }

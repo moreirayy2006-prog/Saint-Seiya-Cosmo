@@ -5,6 +5,9 @@ FLAT_LAYERS = {
     'submarino': [('minecraft:bedrock', 1), ('minecraft:stone', 10), ('minecraft:sand', 3), ('minecraft:air', 30),
                   ('minecraft:barrier', 1), ('minecraft:water', 10)],
     'submundo': [('minecraft:bedrock', 1), ('minecraft:blackstone', 20), ('minecraft:soul_soil', 2)],
+    # Vazio: a praça, o jardim e as ilhas dos Elíseos são construídos pelo mod. Com o gerador de ilhas do
+    # Minecraft a praça ficava soterrada dentro de uma ilha gigante.
+    'eliseos': [('minecraft:air', 1)],
 }
 
 
@@ -26,14 +29,15 @@ DIMENSION_TYPES = {
     'santuario': dimension_type(),
     'asgard': dimension_type(fixed_time=13000),
     'submarino': dimension_type(natural=False, skylight=False, ambient=0.6, fixed_time=6000, min_y=0, height=128),
-    'submundo': dimension_type(natural=False, skylight=False, ambient=0.12, fixed_time=18000, min_y=0, height=128,
-                               effects='minecraft:the_nether'),
+    # Efeitos do End: céu escuro sem a névoa fechada do Nether, que escondia a arena.
+    'submundo': dimension_type(natural=False, skylight=False, ambient=0.1, fixed_time=18000, min_y=0, height=128,
+                               effects='minecraft:the_end'),
     'eliseos': dimension_type(ambient=0.1, fixed_time=1000, min_y=0, height=256),
 }
 
 
-def noise_generator(region, settings):
-    return {'type': 'minecraft:noise', 'settings': settings,
+def noise_generator(region):
+    return {'type': 'minecraft:noise', 'settings': 'minecraft:overworld',
             'biome_source': {'type': 'minecraft:fixed', 'biome': 'cosmoawakening:' + region}}
 
 
@@ -44,11 +48,7 @@ def flat_generator(region):
 
 
 def dimension(region):
-    if region in FLAT_LAYERS:
-        generator = flat_generator(region)
-    else:
-        settings = 'minecraft:floating_islands' if region == 'eliseos' else 'minecraft:overworld'
-        generator = noise_generator(region, settings)
+    generator = flat_generator(region) if region in FLAT_LAYERS else noise_generator(region)
     return {'type': 'cosmoawakening:' + region, 'generator': generator}
 
 

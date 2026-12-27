@@ -384,6 +384,13 @@ public final class CosmoGameTests {
         check(chest != null, "sem baú: " + region.id);
         String table = chest.saveWithoutMetadata().getString("LootTable");
         check(table.equals(id("chests/" + region.id).toString()), "saque errado no baú: " + region.id);
+        // Nas regiões de céu aberto nada pode cobrir a praça (os Elíseos já ficaram soterrados numa ilha).
+        if (region == Region.SUBMARINO || region == Region.SUBMUNDO) return;
+        for (int[] spot : new int[][]{{0, 16}, {0, 8}, {18, 0}, {-18, 0}}) {
+            for (int y = floor + 9; y < level.getMaxBuildHeight(); y++) {
+                check(level.getBlockState(new BlockPos(spot[0], y, spot[1])).isAir(), "céu coberto: " + region.id);
+            }
+        }
     }
 
     private static boolean free(ServerLevel level, BlockPos pos) {

@@ -32,11 +32,11 @@ public class CharacterScreen extends Screen {
                     .bounds(left + PANEL_W - 32, y - 5, 20, 18).build());
         }
         addRenderableWidget(Button.builder(ClientText.screen("tree"), b -> minecraft.setScreen(new SkillTreeScreen(this)))
-                .bounds(left + 10, top + PANEL_H - 28, 100, 20).build());
+                .bounds(left + 8, top + PANEL_H - 28, 114, 20).build());
         addRenderableWidget(Button.builder(ClientText.screen("meditate"), b -> {
             send(new CosmoActionPacket(CosmoActionPacket.Action.MEDITATE));
             onClose();
-        }).bounds(left + 120, top + PANEL_H - 28, 100, 20).build());
+        }).bounds(left + 126, top + PANEL_H - 28, 96, 20).build());
         refresh();
     }
 
