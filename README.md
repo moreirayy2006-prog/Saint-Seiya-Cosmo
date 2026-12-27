@@ -2,7 +2,7 @@
 
 RPG de Cosmo (mod de fã) para Minecraft Java 1.20.1, Forge 47.2.x e Java 17.
 
-**Versão 0.4.1:** em desenvolvimento. **Compila** com o Forge 47.2.0 e **passa nos 15 testes num servidor de Minecraft sem tela**. **Ainda não foi jogada**: nada visual (modelos, HUD, telas, teclas) foi conferido.
+**Versão 0.4.2:** em desenvolvimento. **Compila** com o Forge 47.2.0, **passa nos 15 testes num servidor de Minecraft sem tela** e num **roteiro automático com o cliente aberto** numa tela virtual, com capturas de tela. **Ninguém jogou à mão ainda**: ritmo do combate, equilíbrio, som e multiplayer não foram testados.
 
 ## Baixar o JAR
 No GitHub: aba **Actions** → execução mais recente de **build** → **Artifacts** → `cosmoawakening-jar` (é preciso estar logado; o download vem em um ZIP com o JAR).
@@ -22,6 +22,12 @@ O pacote `gametest` liga um servidor sem tela, carrega o mod e confere regiões,
 
 - No GitHub: aba **Actions** → **teste-servidor** → **Run workflow**, marcando o aceite.
 - No computador: crie `run/eula.txt` com `eula=true` e rode `gradlew runGameTestServer`.
+
+### Cliente
+O roteiro em `gametest/client` abre o jogo, cria um mundo, usa as teclas e telas do mod, visita as cinco regiões e tira capturas.
+
+- No GitHub: aba **Actions** → **teste-cliente** → **Run workflow**. As capturas e o relatório (`roteiro.txt`) vão para a branch `capturas`.
+- No computador: `gradlew runClient -PclientTest=true` (o jogo abre, roda o roteiro e fecha). O mundo de teste é criado na pasta `run`.
 
 ## Documentos
 - `GUIA_DO_JOGADOR.md` — instalação, teclas, regiões, campanha e comandos

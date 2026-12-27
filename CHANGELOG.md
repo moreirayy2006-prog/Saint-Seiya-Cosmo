@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.4.2 — 27/12/2026 (primeiro teste com o cliente aberto e relevo próprio)
+
+**Situação:** compila com o ForgeGradle (Forge 47.2.0), passa nos 15 testes num servidor sem tela e no roteiro do cliente numa tela virtual (43 verificações, capturas conferidas, sem som). Ninguém jogou à mão ainda.
+
+### Corrigido
+- Elíseos: a praça ficava soterrada dentro de uma ilha gigante. A dimensão passa a ser vazia e o mod constrói o jardim em volta da praça e ilhas ao longe; os Vigias continuam surgindo só no jardim.
+- Santuário e Asgard: conforme o mundo sorteado, a praça podia ficar sem terra firme em volta, e os guerreiros não surgiam. As duas ganharam relevo próprio, sem mares, e a praça assenta na altura do terreno.
+- Mundo dos Mortos: escuro demais, com a névoa do Nether. Agora usa o céu do End.
+- HUD: não fica mais por cima das barras de vida dos chefes em telas estreitas.
+- Ficha: o botão da árvore de técnicas estava apertado.
+
+### Adicionado
+- Roteiro de teste com o cliente aberto (`gametest/client`, fluxo `teste-cliente`), com capturas de tela.
+- O teste de surgimento exige chão seco em volta da praça e informa a semente do mundo.
+
+### Atenção
+- O que já foi gerado num mundo de versão anterior não muda (inclusive a praça soterrada dos Elíseos). Use um mundo novo.
+
 ## 0.4.1 — 26/12/2026 (correção da recompensa dos chefes)
 
 **Situação:** compila com o ForgeGradle (Forge 47.2.0) e passa nos 15 testes num servidor de Minecraft sem tela (fluxo `teste-servidor`). Ainda não foi jogada no cliente.

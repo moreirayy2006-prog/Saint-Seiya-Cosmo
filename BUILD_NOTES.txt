@@ -1,5 +1,7 @@
-Build status 0.2.0 (2026-12-24)
+Build status 0.4.2 (2026-12-27)
 - Target: Minecraft 1.20.1 / Forge 47.2.0 / Java 17 / Gradle Wrapper 8.8.
-- ForgeGradle compile: NOT RUN (Forge, Mojang and Gradle hosts blocked in the authoring environment).
-- In-game and dedicated server: NOT TESTED.
+- ForgeGradle compile: OK (GitHub Actions, workflow build).
+- Servidor de teste sem tela: 15 de 15 (workflow teste-servidor).
+- Cliente numa tela virtual: roteiro com 43 verificacoes sem falha (workflow teste-cliente).
+- Jogo a mao, servidor dedicado comum e multiplayer: NAO testados.
 - Details: docs/AUDITORIA_E_TESTES.md

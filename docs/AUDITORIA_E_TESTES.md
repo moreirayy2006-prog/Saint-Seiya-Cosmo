@@ -1,13 +1,14 @@
-# Auditoria e testes — versão 0.4.1 (26/12/2026)
+# Auditoria e testes — versão 0.4.2 (27/12/2026)
 
-**Resumo honesto:** o mod **compila** com o ForgeGradle e o Forge 47.2.0 e **passou nos 15 testes dentro do jogo** num servidor de Minecraft sem tela (GitHub Actions). **Ninguém jogou**: o cliente nunca foi aberto, então nada visual foi conferido.
+**Resumo honesto:** o mod **compila** com o ForgeGradle e o Forge 47.2.0, **passou nos 15 testes dentro do jogo** num servidor de Minecraft sem tela e num **roteiro automático com o cliente aberto** numa tela virtual (tudo no GitHub Actions). **Ninguém jogou à mão**: ritmo, equilíbrio, som e multiplayer continuam sem teste.
 
 ## O que foi validado
 | Verificação | Resultado |
 |---|---|
 | Compilação com ForgeGradle, Forge 47.2.0 e Java 17 (workflow `build`) | Sem erros; o único aviso é o uso de APIs marcadas como antigas |
-| Testes dentro do jogo, servidor sem tela (workflow `teste-servidor`, código do commit `1053449`) | 15 de 15 aprovados |
-| JAR gerado (`cosmoawakening-0.4.1.jar`) | 97 classes e 386 arquivos de recursos e dados; sem os arquivos de teste |
+| Testes dentro do jogo, servidor sem tela (workflow `teste-servidor`, código da 0.4.2) | 15 de 15 aprovados em três execuções, cada uma com um mundo sorteado diferente |
+| Roteiro com o cliente aberto (workflow `teste-cliente`) | 43 verificações sem falha; capturas conferidas por mim, não por uma pessoa jogando |
+| JAR gerado (`cosmoawakening-0.4.2.jar`) | 97 classes e 391 arquivos de recursos e dados; sem os arquivos de teste |
 | Regras de Cosmo, despertar, técnicas e armaduras (`coreTest`, JDK 17) | 167 verificações aprovadas |
 | Consistência da campanha, personagens, diálogos e traduções (`contentTest`, JDK 17) | 1857 verificações aprovadas |
 | Checagem de tipos de todo o código contra substitutos das classes do Minecraft/Forge | Sem erros |
@@ -19,6 +20,23 @@
 | Modelos das armaduras e dos 15 personagens | Pré-visualizados fora do jogo (não é o renderizador do Minecraft) |
 
 As checagens locais (substitutos e comparação de nomes) foram feitas antes de existir a compilação real; ela confirmou as assinaturas.
+
+## Roteiro com o cliente aberto
+O código fica em `gametest/client` (fora do JAR). Ele abre o jogo numa tela virtual de 854x480 (renderização por software, sem placa de som), cria um mundo, aperta as teclas de verdade, clica nos botões das telas, conversa com um mestre, viaja pelo mapa do Astrolábio para as cinco regiões e luta contra um chefe.
+
+Conferido nas capturas: HUD, ficha, árvore de técnicas, diário, conversa, mapa, as cinco armaduras originais (de frente e de costas), mestres, guerreiros, chefes, barras de vida e as cinco regiões, sem textura ou modelo faltando.
+
+Problemas que só apareceram com o cliente aberto, corrigidos na 0.4.2:
+1. A praça dos Elíseos estava soterrada dentro de uma ilha gigante do gerador de ilhas.
+2. O Mundo dos Mortos ficava quase preto por causa da névoa do Nether.
+3. O HUD cobria as barras de vida dos chefes em telas estreitas.
+4. O botão da árvore de técnicas estava apertado.
+
+Limites: as capturas são imagens paradas, então animações e movimento não foram avaliados; agachar e nadar de armadura também não.
+
+## Erros achados depois pelo teste de servidor (0.4.2)
+- Num dos mundos sorteados não houve lugar para os guerreiros surgirem no Santuário. A causa provável era o relevo padrão do Minecraft deixar a praça cercada de mar; a semente daquela execução não ficou registrada. Santuário e Asgard ganharam relevo próprio, sem mares, e o teste agora exige chão seco em volta da praça e informa a semente.
+- Um teste de chefe falhava às vezes por procurar o chefe no mesmo instante em que ele surgia. Era defeito do teste, não do jogo.
 
 ## Erro achado pelo teste de servidor (corrigido na 0.4.1)
 Quem desse só o golpe final num chefe não recebia fragmentos, TP nem progresso: o jogo processa a morte antes de o mod anotar o atacante. Na primeira execução, 9 de 14 testes passaram e as 5 lutas de chefe falharam por isso. Depois da correção, e com um teste novo de recompensa, 15 de 15 passaram.
@@ -44,13 +62,13 @@ Vale conferir estes pontos com atenção no jogo:
 | Compatibilidade | Atributos sobrescreviam o valor base |
 | Menor | Nomes faltando em `en_us`, classe sem uso, sem Gradle Wrapper |
 
-## Testes dentro do jogo (15 de 15 aprovados em 26/12/2026)
+## Testes dentro do jogo (15 de 15 aprovados em 27/12/2026)
 Ficam em `src/main/java/com/cosmoawakening/gametest` e não entram no JAR. Rodam num servidor sem tela e chamam as funções do servidor diretamente, sem teclado nem pacotes de um cliente:
 
 | Teste | O que confere |
 |---|---|
 | regiões | as cinco dimensões existem; selo, chegada livre, mestre e baú com a tabela certa |
-| surgimento | cada região tem um lugar onde o guerreiro pode surgir sozinho |
+| surgimento | cada região tem um lugar onde o guerreiro pode surgir sozinho; no Santuário e em Asgard o chão em volta da praça é seco |
 | chefes (5) | surgem com a vida certa, ficam em campo com a vida cheia, em 50% e em 20% sem erro, morrem e entregam a recompensa |
 | recompensa | com três jogadores: quem lutou recebe, inclusive o do golpe final; quem só olhou não |
 | guerreiros | atacam o jogador e contam para a missão |
@@ -64,16 +82,17 @@ Ficam em `src/main/java/com/cosmoawakening/gametest` e não entram no JAR. Rodam
 Para rodar de novo é preciso aceitar o EULA do Minecraft: fluxo `teste-servidor` no GitHub ou `run/eula.txt` + `gradlew runGameTestServer`.
 
 ## O que NÃO foi feito
-- Abrir o cliente ou jogar de fato.
-- Qualquer teste visual: modelos, telas, HUD, teclas e animações.
+- Jogar à mão: ritmo do combate, sensação dos controles, dificuldade dos chefes e equilíbrio.
+- Som: o cliente de teste roda sem dispositivo de áudio.
+- Animações em movimento e armaduras ao agachar e nadar.
 - Servidor dedicado comum, com o JAR na pasta `mods` (os testes rodam no ambiente de desenvolvimento).
-- Multiplayer com clientes reais e equilíbrio.
+- Multiplayer com clientes reais.
 
 ## Roteiro de teste humano
 Use um mundo novo, com cheats.
 
 ### Base
-1. Baixar o JAR do GitHub Actions (ou `gradlew.bat build` / `./gradlew build`, que cria `build/libs/cosmoawakening-0.4.1.jar`).
+1. Baixar o JAR do GitHub Actions (ou `gradlew.bat build` / `./gradlew build`, que cria `build/libs/cosmoawakening-0.4.2.jar`).
 2. O Forge 47.2.x chega ao menu principal com o JAR na pasta `mods` e o mundo abre.
 3. O chat apresenta a campanha; o HUD aparece no canto superior esquerdo; J abre o diário.
 4. M: a barra enche em 60 s, a primeira missão conclui e você recebe o Astrolábio.
@@ -85,12 +104,12 @@ Use um mundo novo, com cheats.
 8. Renegados surgem a cerca de 48 blocos, atiram Cosmo e deixam fragmentos; derrotar 5 conclui a missão.
 9. Conversar com Bento: opções, prova, progresso, +1 de força; só uma vez por dia.
 10. Selo do Desafio: Varek aparece com barra de vida, avisa os ataques, muda de fase em 66% e 33% e chama reforços no fim. A recompensa inclui a armadura da Alvorada e libera Asgard.
-11. `/cosmo travel <região>` nas outras quatro: conferir relevo, templo e mestre. No Reino Submarino a água fica suspensa e os Guardiões aparecem; nos Elíseos os Vigias aparecem no jardim.
+11. `/cosmo travel <região>` nas outras quatro: conferir relevo (no Santuário e em Asgard, terra firme em volta da praça), templo e mestre. No Reino Submarino a água fica suspensa e os Guardiões aparecem; nos Elíseos os Vigias aparecem no jardim.
 12. `/cosmo admin spawn boss <id>` para os cinco: ataques, arena e recompensa.
 13. `/cosmo admin campaign skip` até o fim: as cinco armaduras chegam e a campanha termina.
 
 ### Aparência
-14. Vestir as cinco armaduras originais: modelo alinhado ao andar, agachar e nadar.
+14. Vestir as cinco armaduras originais: modelo alinhado ao andar, agachar e nadar (parado já foi conferido).
 15. Mestres, guerreiros e chefes com textura e proporções corretas.
 
 ### Multiplayer

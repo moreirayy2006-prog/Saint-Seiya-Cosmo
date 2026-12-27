@@ -1,11 +1,11 @@
-# Guia do jogador — Cosmo Awakening 0.4.1
+# Guia do jogador — Cosmo Awakening 0.4.2
 
-> Esta versão compila e passou nos testes num servidor sem tela, mas ainda não foi jogada: telas, modelos, HUD, teclas e equilíbrio não foram conferidos. Algo pode falhar na prática; faça backup do mundo ou use um mundo novo.
+> Esta versão compila, passou nos testes num servidor sem tela e num roteiro automático com o cliente aberto, mas ainda não foi jogada à mão: ritmo do combate, equilíbrio, som e multiplayer não foram testados. Use um mundo novo ou faça backup.
 
 ## Instalação
 1. Pegue o JAR: no GitHub, aba **Actions** → execução mais recente de **build** → **Artifacts** → `cosmoawakening-jar` (extraia o ZIP). Ou compile no computador com o JDK 17: `gradlew.bat build` (Windows) ou `./gradlew build`; o JAR sai em `build/libs/`.
 2. Instale o Forge 47.2.x para Minecraft 1.20.1.
-3. Copie `cosmoawakening-0.4.1.jar` para a pasta `mods`. Em servidor, o mesmo JAR vai no servidor e em cada cliente.
+3. Copie `cosmoawakening-0.4.2.jar` para a pasta `mods`. Em servidor, o mesmo JAR vai no servidor e em cada cliente.
 
 O mod cria dimensões novas, por isso o Minecraft deve avisar que o mundo usa **configurações experimentais**. É o esperado.
 
@@ -70,11 +70,11 @@ Cada região é uma dimensão. Na primeira visita são construídos uma praça c
 
 | Região | Ambiente | Liberada por | Mestre | Inimigo | Chefe |
 |---|---|---|---|---|---|
-| Santuário | colinas naturais, quartzo branco | 1ª missão | Bento | Renegado | Varek |
-| Asgard | relevo gelado em fim de tarde | derrotar Varek | Yrsa | Sentinela Boreal | Hrolf |
+| Santuário | colinas e serras secas, praça de quartzo branco | 1ª missão | Bento | Renegado | Varek |
+| Asgard | montanhas nevadas em fim de tarde | derrotar Varek | Yrsa | Sentinela Boreal | Hrolf |
 | Reino Submarino | fundo plano sob um mar suspenso | derrotar Hrolf | Anselmo | Guardião das Marés | Nerida |
 | Mundo dos Mortos | planície de pedra negra, noite fixa | derrotar Nerida | Celeste | Sombra Errante | O Remador sem Nome |
-| Elíseos | ilhas flutuantes com jardim | derrotar o Remador | Ilan | Vigia do Jardim | Aster |
+| Elíseos | jardim flutuando no vazio, com ilhas ao longe | derrotar o Remador | Ilan | Vigia do Jardim | Aster |
 
 - **Viajar:** com o Astrolábio na mão, botão direito. A opção de retorno leva de volta ao ponto de onde você saiu.
 - **Inimigos:** surgem sozinhos longe da praça (cerca de 48 blocos; nos Elíseos, no anel de jardim em volta dela). Não surgem no modo pacífico. Deixam Fragmentos de Cosmo.
