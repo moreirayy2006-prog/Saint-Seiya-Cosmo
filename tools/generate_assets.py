@@ -113,6 +113,10 @@ def generate_world():
         write_json(DATA / 'dimension' / (region + '.json'), world.dimension(region))
         write_json(DATA / 'worldgen/biome' / (region + '.json'), world.BIOMES[region])
         write_json(DATA / 'loot_tables/chests' / (region + '.json'), world.CHESTS[region])
+    for region in world.TERRAIN:
+        write_json(DATA / 'worldgen/noise_settings' / (region + '.json'), world.terrain_settings(region))
+    for name, parameters in world.NOISES.items():
+        write_json(DATA / 'worldgen/noise' / (name + '.json'), parameters)
     world.seal_top().save(ASSETS / 'textures/block/challenge_seal_top.png')
     world.seal_side().save(ASSETS / 'textures/block/challenge_seal_side.png')
     world.astrolabe().save(ASSETS / 'textures/item/astrolabe.png')

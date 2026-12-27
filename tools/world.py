@@ -37,8 +37,125 @@ DIMENSION_TYPES = {
 
 
 def noise_generator(region):
-    return {'type': 'minecraft:noise', 'settings': 'minecraft:overworld',
+    return {'type': 'minecraft:noise', 'settings': 'cosmoawakening:' + region,
             'biome_source': {'type': 'minecraft:fixed', 'biome': 'cosmoawakening:' + region}}
+
+
+# ---------------------------------------------------------------- relevo do Santuário e de Asgard
+# Relevo próprio, sempre em terra firme. Com o relevo padrão do Minecraft, sorteado a cada mundo, a praça
+# podia cair no meio do mar, sem lugar para os guerreiros surgirem.
+
+MIN_Y, HEIGHT = -64, 384
+SCALE = 32.0  # quantos blocos valem 1 de densidade
+
+# Ruídos próprios: colinas largas, serras e a aspereza das encostas.
+NOISES = {
+    'relevo': {'firstOctave': -7, 'amplitudes': [1.0, 0.5, 0.25, 0.125]},
+    'serra': {'firstOctave': -8, 'amplitudes': [1.0, 1.0, 0.5]},
+    'rocha': {'firstOctave': -4, 'amplitudes': [1.0, 0.5]},
+}
+
+
+def add(a, b):
+    return {'type': 'minecraft:add', 'argument1': a, 'argument2': b}
+
+
+def mul(a, b):
+    return {'type': 'minecraft:mul', 'argument1': a, 'argument2': b}
+
+
+def noise(name, y_scale=0.0):
+    return {'type': 'minecraft:noise', 'noise': 'cosmoawakening:' + name, 'xz_scale': 1.0, 'y_scale': y_scale}
+
+
+def flat_noise(name):
+    """Ruído que só depende de x e z, calculado uma vez por coluna."""
+    return {'type': 'minecraft:flat_cache', 'argument': {'type': 'minecraft:cache_2d', 'argument': noise(name)}}
+
+
+def density(base, hills, mountains, threshold, rough):
+    """Positiva abaixo do chão: (altura do terreno - y) / SCALE."""
+    gradient = {'type': 'minecraft:y_clamped_gradient', 'from_y': MIN_Y, 'to_y': MIN_Y + HEIGHT,
+                'from_value': (base - MIN_Y) / SCALE, 'to_value': (base - MIN_Y - HEIGHT) / SCALE}
+    ridge = {'type': 'minecraft:max', 'argument1': 0.0, 'argument2': add(flat_noise('serra'), -threshold)}
+    return add(gradient, add(mul(hills / SCALE, flat_noise('relevo')),
+                             add(mul(mountains / SCALE, ridge), mul(rough / SCALE, noise('rocha', 1.0)))))
+
+
+def block(name, **properties):
+    state = {'Name': 'minecraft:' + name}
+    if properties:
+        state['Properties'] = properties
+    return {'type': 'minecraft:block', 'result_state': state}
+
+
+def when(condition, rule):
+    return {'type': 'minecraft:condition', 'if_true': condition, 'then_run': rule}
+
+
+def sequence(*rules):
+    return {'type': 'minecraft:sequence', 'sequence': list(rules)}
+
+
+def floor_depth(add_surface_depth):
+    """Só o bloco de cima (False) ou também a camada logo abaixo dele (True)."""
+    return {'type': 'minecraft:stone_depth', 'surface_type': 'floor', 'offset': 0,
+            'add_surface_depth': add_surface_depth, 'secondary_depth_range': 0}
+
+
+def above(y):
+    return {'type': 'minecraft:y_above', 'anchor': {'absolute': y}, 'surface_depth_multiplier': 0,
+            'add_stone_depth': False}
+
+
+def patch(low, high):
+    return {'type': 'minecraft:noise_threshold', 'noise': 'minecraft:surface', 'min_threshold': low,
+            'max_threshold': high}
+
+
+def vertical_gradient(name, solid_below, gone_above):
+    return {'type': 'minecraft:vertical_gradient', 'random_name': name, 'true_at_and_below': solid_below,
+            'false_at_and_above': gone_above}
+
+
+STEEP = {'type': 'minecraft:steep'}
+
+TERRAIN = {
+    # Encostas secas e rochosas: relva, terra batida e pedra.
+    'santuario': {'shape': density(76, 22, 80, 0.15, 6),
+                  'top': [(STEEP, 'stone'), (above(112), 'stone'), (patch(0.3, 10.0), 'coarse_dirt'),
+                          (patch(-10.0, -0.4), 'stone')]},
+    # Terras altas geladas: neve nos picos, placas de gelo e paredões de pedra.
+    'asgard': {'shape': density(80, 26, 110, 0.1, 8),
+               'top': [(STEEP, 'stone'), (above(104), 'snow_block'), (patch(0.45, 10.0), 'packed_ice'),
+                       (patch(-10.0, -0.45), 'stone')]},
+}
+
+
+def surface_rule(top):
+    cover = sequence(*[when(condition, block(name)) for condition, name in top], block('grass_block'))
+    return sequence(
+        when(vertical_gradient('minecraft:bedrock_floor', {'above_bottom': 0}, {'above_bottom': 5}), block('bedrock')),
+        when({'type': 'minecraft:above_preliminary_surface'},
+             sequence(when(floor_depth(False), cover), when(floor_depth(True), block('dirt')))),
+        when(vertical_gradient('minecraft:deepslate', {'absolute': 0}, {'absolute': 8}), block('deepslate', axis='y')))
+
+
+def terrain_settings(region):
+    shape = TERRAIN[region]['shape']
+    router = {key: 0.0 for key in (
+        'barrier', 'fluid_level_floodedness', 'fluid_level_spread', 'lava', 'temperature', 'vegetation',
+        'continents', 'erosion', 'depth', 'ridges', 'vein_toggle', 'vein_ridged', 'vein_gap')}
+    router['initial_density_without_jaggedness'] = mul(4.0, shape)
+    router['final_density'] = {'type': 'minecraft:interpolated',
+                               'argument': {'type': 'minecraft:blend_density', 'argument': shape}}
+    return {
+        # Nível do mar no fundo: nada de oceanos nem lagos, só a lava das profundezas.
+        'sea_level': -54, 'disable_mob_generation': False, 'aquifers_enabled': False, 'ore_veins_enabled': False,
+        'legacy_random_source': False, 'default_block': {'Name': 'minecraft:stone'},
+        'default_fluid': {'Name': 'minecraft:water', 'Properties': {'level': '0'}},
+        'noise': {'min_y': MIN_Y, 'height': HEIGHT, 'size_horizontal': 1, 'size_vertical': 2},
+        'noise_router': router, 'spawn_target': [], 'surface_rule': surface_rule(TERRAIN[region]['top'])}
 
 
 def flat_generator(region):

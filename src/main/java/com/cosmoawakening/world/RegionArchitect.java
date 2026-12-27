@@ -17,7 +17,10 @@ import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
+
+import java.util.Arrays;
 
 /**
  * Constrói o santuário de cada região na primeira visita: praça, arena com o Selo do Desafio,
@@ -66,8 +69,27 @@ public final class RegionArchitect {
             case SUBMARINO -> 13;
             case SUBMUNDO -> 22;
             case ELISEOS -> 128;
-            case SANTUARIO, ASGARD -> Mth.clamp(level.getHeight(Heightmap.Types.WORLD_SURFACE, 0, 0) - 1, 63, 150);
+            case SANTUARIO, ASGARD -> terrainHeight(level);
         };
+    }
+
+    /**
+     * Altura típica do relevo sob a praça, calculada pelo gerador (sem árvores): assim ela assenta no chão, em
+     * vez de ficar na altura de uma copa de árvore ou de um único pico no centro.
+     */
+    private static int terrainHeight(ServerLevel level) {
+        ChunkGenerator generator = level.getChunkSource().getGenerator();
+        int[] heights = new int[25];
+        int i = 0;
+        for (int x = -16; x <= 16; x += 8) {
+            for (int z = -16; z <= 16; z += 8) {
+                heights[i++] = generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level,
+                        level.getChunkSource().randomState());
+            }
+        }
+        Arrays.sort(heights);
+        // getBaseHeight devolve o primeiro bloco livre; o piso fica no bloco sólido logo abaixo.
+        return Mth.clamp(heights[heights.length / 2] - 1, 63, 150);
     }
 
     private static Theme theme(Region region) {
@@ -111,6 +133,11 @@ public final class RegionArchitect {
                 set(level, x, floor, z, distance > PLAZA - 1.5 ? theme.accent : theme.floor);
                 int depth = region == Region.ELISEOS ? 2 + (int) ((PLAZA - distance) / 2.5) : 3;
                 for (int d = 1; d <= depth; d++) set(level, x, floor - d, z, theme.foundation);
+                // Em encosta, o alicerce desce até encontrar chão, para a praça não ficar pendurada no ar.
+                for (int y = floor - depth - 1; terrain && y >= floor - 16
+                        && level.getBlockState(new BlockPos(x, y, z)).canBeReplaced(); y--) {
+                    set(level, x, y, z, theme.foundation);
+                }
                 for (int y = floor + 1; y <= top; y++) set(level, x, y, z, Blocks.AIR);
             }
         }

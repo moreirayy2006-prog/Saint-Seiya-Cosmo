@@ -103,7 +103,14 @@ public final class CosmoGameTests {
                     .getMobs(MobCategory.MONSTER).unwrap().stream()
                     .anyMatch(data -> data.type == ModEntities.WARRIOR.get());
             check(listed, "o bioma não lista o guerreiro em " + region.id);
-            check(canSpawnSomewhere(level, region), "nenhum lugar para o guerreiro surgir em " + region.id);
+            Survey survey = survey(level, region);
+            String details = " em " + region.id + " (semente " + level.getSeed() + ", " + survey + ")";
+            check(survey.accepted() > 0, "nenhum lugar para o guerreiro surgir" + details);
+            // O relevo do Santuário e de Asgard é sempre firme: em volta da praça tem que ser chão seco.
+            if (region == Region.SANTUARIO || region == Region.ASGARD) {
+                check(survey.wet() == 0, "água em volta da praça" + details);
+                check(survey.ground() >= survey.tried() / 2, "pouco chão em volta da praça" + details);
+            }
         }
         helper.succeed();
     }
@@ -397,12 +404,19 @@ public final class CosmoGameTests {
         return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
     }
 
-    /** Procura em volta da praça um ponto onde as regras de surgimento natural aceitem o guerreiro. */
-    private static boolean canSpawnSomewhere(ServerLevel level, Region region) {
+    /** Quantos pontos em volta da praça foram testados, quantos têm água, chão válido e aceitam o guerreiro. */
+    private record Survey(int tried, int wet, int ground, int accepted) {}
+
+    /** Testa três anéis em volta da praça com as mesmas regras do surgimento natural. */
+    private static Survey survey(ServerLevel level, Region region) {
         EntityType<CosmoWarriorEntity> type = ModEntities.WARRIOR.get();
         int floor = RegionData.get(level).floorY();
         // Nos Elíseos só o anel de jardim (até 40 blocos) tem chão garantido.
         int[] radii = region == Region.ELISEOS ? new int[]{29, 35, 37} : new int[]{58, 70, 90};
+        int tried = 0;
+        int wet = 0;
+        int ground = 0;
+        int accepted = 0;
         for (int radius : radii) {
             for (int degrees = 0; degrees < 360; degrees += 15) {
                 int x = (int) Math.round(Math.cos(Math.toRadians(degrees)) * radius);
@@ -411,17 +425,24 @@ public final class CosmoGameTests {
                 int y = region == Region.SANTUARIO || region == Region.ASGARD
                         ? level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) : floor + 1;
                 BlockPos pos = new BlockPos(x, y, z);
+                tried++;
+                if (!level.getFluidState(pos).isEmpty() || !level.getFluidState(pos.below()).isEmpty()) wet++;
                 if (!NaturalSpawner.isSpawnPositionOk(SpawnPlacements.Type.ON_GROUND, level, pos, type)) continue;
-                for (int attempt = 0; attempt < 40; attempt++) {
-                    if (!SpawnPlacements.checkSpawnRules(type, level, MobSpawnType.NATURAL, pos, level.getRandom())) continue;
-                    CosmoWarriorEntity warrior = type.create(level);
-                    if (warrior == null) return false;
-                    warrior.moveTo(x + 0.5, y, z + 0.5, 0.0F, 0.0F);
-                    if (warrior.checkSpawnRules(level, MobSpawnType.NATURAL) && warrior.checkSpawnObstruction(level)) {
-                        return true;
-                    }
-                }
+                ground++;
+                if (acceptsWarrior(level, pos, type)) accepted++;
             }
+        }
+        return new Survey(tried, wet, ground, accepted);
+    }
+
+    private static boolean acceptsWarrior(ServerLevel level, BlockPos pos, EntityType<CosmoWarriorEntity> type) {
+        // A regra natural sorteia 1 em 3: várias tentativas tiram o acaso do teste.
+        for (int attempt = 0; attempt < 40; attempt++) {
+            if (!SpawnPlacements.checkSpawnRules(type, level, MobSpawnType.NATURAL, pos, level.getRandom())) continue;
+            CosmoWarriorEntity warrior = type.create(level);
+            if (warrior == null) return false;
+            warrior.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0.0F, 0.0F);
+            return warrior.checkSpawnRules(level, MobSpawnType.NATURAL) && warrior.checkSpawnObstruction(level);
         }
         return false;
     }
