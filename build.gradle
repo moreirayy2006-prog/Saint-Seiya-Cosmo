@@ -28,7 +28,13 @@ minecraft {
                 }
             }
         }
-        client {}
+        client {
+            // runClient -PclientTest=true roda o roteiro de gametest/client e fecha o jogo.
+            if (project.hasProperty('clientTest')) {
+                property 'cosmoawakening.clientTest', 'true'
+                args '--width', '854', '--height', '480'
+            }
+        }
         server {
             args '--nogui'
         }

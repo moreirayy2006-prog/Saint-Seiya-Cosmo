@@ -1,0 +1,72 @@
+# Abre o jogo de verdade numa tela virtual, roda o roteiro do pacote gametest/client e publica as capturas
+# na branch "capturas". Usa o Minecraft; por isso só roda quando alguém o dispara e marca o aceite do EULA.
+name: teste-cliente
+on:
+  workflow_dispatch:
+    inputs:
+      aceito_eula:
+        description: 'Li e aceito o EULA do Minecraft (https://aka.ms/MinecraftEULA)'
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: write
+jobs:
+  cliente:
+    if: ${{ inputs.aceito_eula }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Tela virtual e OpenGL por software
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 libopenal1
+      - name: Preparar as opções do jogo
+        run: |
+          mkdir -p run/config
+          echo 'earlyWindowControl = false' > run/config/fml.toml
+          printf '%s\n' 'onboardAccessibility:false' 'pauseOnLostFocus:false' 'tutorialStep:none' 'lang:pt_br' \
+            'renderDistance:6' 'simulationDistance:5' 'maxFps:30' 'enableVsync:false' 'guiScale:0' \
+            'narrator:0' 'soundCategory_master:0.0' > run/options.txt
+      - name: Abrir o jogo e rodar o roteiro
+        env:
+          LIBGL_ALWAYS_SOFTWARE: 'true'
+        run: xvfb-run -a -s '-screen 0 854x480x24' timeout 1500 bash ./gradlew runClient -PclientTest=true --no-daemon --stacktrace
+      - name: Resultado do roteiro
+        if: always()
+        run: |
+          cat run/roteiro.txt || echo "o roteiro não terminou"
+          ls run/screenshots 2>/dev/null || echo "sem capturas"
+          for f in run/crash-reports/*; do if [ -f "$f" ]; then head -150 "$f"; fi; done
+          echo "--- avisos e erros do jogo ligados ao mod"
+          grep -nE "(WARN|ERROR|FATAL).*cosmoawakening|cosmoawakening.*(Exception|[Mm]issing|Unable|Failed)|Missing textures|Unable to (load|resolve)|CLIENTE" run/logs/latest.log | head -300 || true
+          test -f run/roteiro-ok.txt
+      - name: Publicar as capturas
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls run/screenshots/*.png >/dev/null 2>&1 || exit 0
+          dir=$(mktemp -d)
+          cp run/screenshots/*.png "$dir"/
+          cp run/roteiro.txt "$dir"/ 2>/dev/null || true
+          cd "$dir"
+          git init -q -b capturas
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Capturas do teste de cliente (${GITHUB_SHA::7})"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" capturas
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-e-log
+          path: |
+            run/screenshots
+            run/logs/latest.log
+            run/crash-reports
