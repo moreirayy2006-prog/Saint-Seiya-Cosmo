@@ -71,3 +71,6 @@ for line, pt, en in [
     ('firmamento', 'Conjunto: queda lenta e absorção periódica (despertar VII)', 'Set: slow falling and periodic absorption (awakening VII)'),
 ]:
     add('tooltip.cosmoawakening.set.' + line, pt, en)
+
+# Continuidade da campanha
+add('msg.cosmoawakening.astrolabe_restored', 'O Astrolábio foi restaurado para você. Sua jornada não será interrompida.', 'Your Astrolabe has been restored. Your journey will not be interrupted.')

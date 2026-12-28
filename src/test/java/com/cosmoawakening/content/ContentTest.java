@@ -52,10 +52,21 @@ public final class ContentTest {
             }
             Quest.Reward r = q.reward();
             check(r.trainingPoints() >= 0 && r.training() >= 0, "recompensa válida: " + q.id());
-            check(r.armorSet().isEmpty() || ArmorLine.byId(r.armorSet()) != null, "conjunto existe: " + r.armorSet());
+            check(r.armorSet().isEmpty() || rewardSetTier(r.armorSet()) >= 0, "conjunto existe: " + r.armorSet());
         }
         // O pacote de sincronização leva só dois contadores de objetivo.
         check(QuestBook.maxObjectives() <= 2, "no máximo dois objetivos por missão");
+    }
+
+
+    /** Tier mínimo das recompensas de armadura, incluindo as Cloths herdadas obtidas na campanha. */
+    private static int rewardSetTier(String id) {
+        ArmorLine line = ArmorLine.byId(id);
+        if (line != null) return line.tier;
+        return switch (id) {
+            case "dragon_cloth", "andromeda_cloth" -> 2;
+            default -> -1;
+        };
     }
 
     /** Percorre a campanha na ordem: nenhuma missão pode exigir algo que ainda não foi liberado. */
@@ -89,13 +100,17 @@ public final class ContentTest {
             }
             if (!r.armorSet().isEmpty()) {
                 check(armor.add(r.armorSet()), "conjunto entregue uma só vez: " + r.armorSet());
-                ArmorLine line = ArmorLine.byId(r.armorSet());
-                check(CosmoRules.awakeningFor(meditations) >= line.tier, "despertar suficiente ao receber " + line.id);
+                int requiredTier = rewardSetTier(r.armorSet());
+                check(CosmoRules.awakeningFor(meditations) >= requiredTier,
+                        "despertar suficiente ao receber " + r.armorSet());
             }
             astrolabe |= r.astrolabe();
         }
         check(unlocked == (1 << Region.values().length) - 1, "todas as regiões são liberadas");
-        check(armor.size() == ArmorLine.values().length, "todas as armaduras originais são entregues");
+        for (ArmorLine line : ArmorLine.values())
+            check(armor.contains(line.id), "armadura original entregue: " + line.id);
+        check(armor.contains("dragon_cloth") && armor.contains("andromeda_cloth"),
+                "Cloths exigidas pelas técnicas são entregues na campanha");
         int treeCost = Arrays.stream(Technique.values()).mapToInt(t -> t.trainingCost).sum();
         check(points >= treeCost, "a campanha paga a árvore inteira: " + points + " de " + treeCost);
         for (Technique t : Technique.values()) {

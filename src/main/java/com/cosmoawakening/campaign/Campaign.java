@@ -26,6 +26,21 @@ public final class Campaign {
 
     public static int questIndex(ServerPlayer player) { return CosmoData.get(player, QUEST); }
 
+    /**
+     * O Astrolábio é uma chave de progressão, não um consumível. Reconstitui-o após morte/login
+     * para que perda em lava, vazio ou dimensão distante não bloqueie permanentemente a campanha.
+     * Não cria cópias se o jogador já possuir um na mochila ou na mão secundária.
+     */
+    public static boolean ensureAstrolabe(ServerPlayer player) {
+        if (questIndex(player) <= 0) return false;
+        if (player.getInventory().countItem(ModItems.ASTROLABE.get()) > 0
+                || player.getOffhandItem().is(ModItems.ASTROLABE.get())) return false;
+        give(player, new ItemStack(ModItems.ASTROLABE.get()));
+        player.sendSystemMessage(Component.translatable("msg.cosmoawakening.astrolabe_restored")
+                .withStyle(ChatFormatting.AQUA));
+        return true;
+    }
+
     public static boolean finished(ServerPlayer player) { return questIndex(player) >= QuestBook.QUESTS.size(); }
 
     public static int[] progress(ServerPlayer player) {

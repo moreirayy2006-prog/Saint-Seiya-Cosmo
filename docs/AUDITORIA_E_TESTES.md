@@ -1,4 +1,21 @@
-# Auditoria e testes — versão 0.4.2 (27/12/2026)
+# Auditoria e testes — versão 0.4.3 (28/12/2026)
+
+**Resumo desta atualização:** foram preparadas correções para a recuperação do Astrolábio e para a obtenção em campanha das Cloths do Dragão e de Andrômeda. Esta cópia ainda **não foi compilada nem executada no Minecraft**: o ambiente de trabalho não conseguiu baixar o Gradle 8.8 (`UnknownHostException: services.gradle.org`) e só possui Java 21, enquanto o projeto exige JDK 17. Os resultados da 0.4.2 abaixo são histórico da versão anterior, não evidência de aprovação da 0.4.3.
+
+## Alterações da 0.4.3 ainda pendentes de validação
+- `Campaign.ensureAstrolabe`: restaura o item no login/renascimento quando o prólogo já foi concluído e o jogador não tem outro no inventário/mão secundária.
+- `CosmoEvents`: chama a recuperação do Astrolábio no login e após renascimento.
+- `QuestBook`: missão `inverno` entrega `dragon_cloth`; `mare_sobe` entrega `andromeda_cloth`.
+- `CosmoGameTests`: a campanha completa agora verifica recuperação sem duplicação e entrega das oito peças das duas Cloths.
+- `ContentTest`: valida os novos conjuntos e seus tiers mínimos.
+- Tradução adicionada em `tools/lang.py`; recursos gerados foram atualizados pelo gerador oficial.
+
+**Próximo passo obrigatório:** executar `./gradlew build`, `runGameTestServer` e o roteiro do cliente em ambiente com JDK 17 e rede/dependências Forge disponíveis. Só depois atualizar o estado dos itens para testado.
+
+---
+
+## Histórico de validação da versão 0.4.2
+
 
 **Resumo honesto:** o mod **compila** com o ForgeGradle e o Forge 47.2.0, **passou nos 15 testes dentro do jogo** num servidor de Minecraft sem tela e num **roteiro automático com o cliente aberto** numa tela virtual (tudo no GitHub Actions). **Ninguém jogou à mão**: ritmo, equilíbrio, som e multiplayer continuam sem teste.
 

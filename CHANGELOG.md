@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.3 — 28/12/2026 (continuidade da progressão)
+
+### Corrigido
+- O Astrolábio é restaurado no login/renascimento de quem já concluiu o prólogo e não possui outro. A chave de viagem deixa de ser perdida definitivamente em mortes em dimensões perigosas.
+- As missões `inverno` e `mare_sobe` agora entregam, respectivamente, os conjuntos completos do Dragão e de Andrômeda, criando fontes de sobrevivência para `dragon` e `nebula` e, por pré-requisito, `aegis` e `silence`.
+
+### Validação
+- Alterações ainda aguardam compilação Forge 1.20.1/47.2.0, GameTests e teste no cliente. Não considerar esta versão testada no Minecraft até esses passos serem executados.
+
 ## 0.4.2 — 27/12/2026 (primeiro teste com o cliente aberto e relevo próprio)
 
 **Situação:** compila com o ForgeGradle (Forge 47.2.0), passa nos 15 testes num servidor sem tela e no roteiro do cliente numa tela virtual (43 verificações, capturas conferidas, sem som). Ninguém jogou à mão ainda.

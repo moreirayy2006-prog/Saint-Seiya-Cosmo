@@ -1,5 +1,6 @@
 package com.cosmoawakening.system;
 
+import com.cosmoawakening.campaign.Campaign;
 import com.cosmoawakening.campaign.Progress;
 import com.cosmoawakening.content.ObjectiveType;
 import com.cosmoawakening.item.ClothArmorMaterial;
@@ -77,6 +78,7 @@ public class CosmoEvents {
     public void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             CosmoData.setMeditating(player, false);
+            Campaign.ensureAstrolabe(player);
             applyAttributes(player);
             CosmoNetwork.sync(player, true);
         }
@@ -90,6 +92,7 @@ public class CosmoEvents {
     @SubscribeEvent
     public void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            Campaign.ensureAstrolabe(player);
             applyAttributes(player);
             if (!event.isEndConquered()) player.setHealth(player.getMaxHealth());
             CosmoNetwork.sync(player, true);

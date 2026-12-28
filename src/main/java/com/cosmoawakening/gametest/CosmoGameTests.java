@@ -289,6 +289,22 @@ public final class CosmoGameTests {
         for (Region region : Region.values()) check(Campaign.isUnlocked(player, region), "região fechada: " + region.id);
         for (BossType boss : BossType.values()) check(Campaign.canChallenge(player, boss), "chefe fechado: " + boss.id);
         check(player.getInventory().countItem(ModItems.ASTROLABE.get()) == 1, "sem Astrolábio");
+        // B-01: perder o item não pode bloquear para sempre a viagem após o prólogo.
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+            if (player.getInventory().getItem(slot).is(ModItems.ASTROLABE.get()))
+                player.getInventory().setItem(slot, ItemStack.EMPTY);
+        }
+        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        check(Campaign.ensureAstrolabe(player), "não restaurou o Astrolábio perdido");
+        check(player.getInventory().countItem(ModItems.ASTROLABE.get()) == 1, "Astrolábio restaurado não foi entregue");
+        check(!Campaign.ensureAstrolabe(player), "criou cópia de Astrolábio já existente");
+        // B-02: as duas Cloths exigidas pelas técnicas agora são obtidas na campanha.
+        for (String set : new String[]{"dragon_cloth", "andromeda_cloth"}) {
+            for (String piece : new String[]{"helmet", "chestplate", "leggings", "boots"}) {
+                check(player.getInventory().countItem(item(set + "_" + piece)) == 1,
+                        "falta recompensa de progressão " + set + "_" + piece);
+            }
+        }
         for (ArmorLine line : ArmorLine.values()) {
             for (String piece : new String[]{"helmet", "chestplate", "leggings", "boots"}) {
                 check(player.getInventory().countItem(item(line.id + "_" + piece)) == 1, "falta " + line.id + "_" + piece);

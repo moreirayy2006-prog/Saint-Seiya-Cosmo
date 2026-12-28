@@ -334,5 +334,6 @@
   "screen.cosmoawakening.journal_regions": "Regiões liberadas:",
   "screen.cosmoawakening.journal_trial": "Prova de %s: %s/%s",
   "screen.cosmoawakening.journal_rewards": "Recompensas:",
-  "screen.cosmoawakening.reward_tp": "%s TP"
+  "screen.cosmoawakening.reward_tp": "%s TP",
+  "msg.cosmoawakening.astrolabe_restored": "O Astrolábio foi restaurado para você. Sua jornada não será interrompida."
 }
