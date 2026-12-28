@@ -1,5 +1,6 @@
 # Abre o jogo de verdade numa tela virtual, roda o roteiro do pacote gametest/client e publica as capturas
-# na branch "capturas". Usa o Minecraft; por isso só roda quando alguém o dispara e marca o aceite do EULA.
+# na branch "capturas" (main) ou "capturas-<branch>". Usa o Minecraft; por isso só roda quando alguém o
+# dispara e marca o aceite do EULA.
 name: teste-cliente
 on:
   workflow_dispatch:
@@ -56,12 +57,15 @@ jobs:
           cp run/screenshots/*.png "$dir"/
           cp run/roteiro.txt "$dir"/ 2>/dev/null || true
           cd "$dir"
-          git init -q -b capturas
+          # Cada branch publica no próprio lugar: as frentes paralelas não apagam as capturas uma da outra.
+          ramo=capturas
+          [ "$GITHUB_REF_NAME" = main ] || ramo="capturas-${GITHUB_REF_NAME//\//-}"
+          git init -q -b "$ramo"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -qm "Capturas do teste de cliente (${GITHUB_SHA::7})"
-          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" capturas
+          git commit -qm "Capturas do teste de cliente (${GITHUB_REF_NAME} ${GITHUB_SHA::7})"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$ramo"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
