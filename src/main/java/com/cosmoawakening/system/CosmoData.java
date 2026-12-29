@@ -34,6 +34,10 @@ public final class CosmoData {
     public static final String DRAGON_UNLOCKED = "saint_seiya_dragon_unlocked";
     public static final String NEBULA_UNLOCKED = "saint_seiya_nebula_unlocked";
     public static final String SELECTED_TECHNIQUE = "saint_seiya_selected_technique";
+    /** XP total do Cavaleiro; o nível é calculado a partir dele. */
+    public static final String XP = "saint_seiya_xp";
+    /** Fim (tempo do mundo) do Cosmo em chamas; não sobrevive à morte. */
+    public static final String BURN_UNTIL = "saint_seiya_burn_until";
     private static final String MEDITATION_X = "saint_seiya_meditation_x";
     private static final String MEDITATION_Z = "saint_seiya_meditation_z";
     private static final String COOLDOWN = "saint_seiya_cooldown_";
@@ -43,7 +47,11 @@ public final class CosmoData {
     public static int get(ServerPlayer player, String key) { return player.getPersistentData().getInt(key); }
     public static void set(ServerPlayer player, String key, int value) { player.getPersistentData().putInt(key, Math.max(0, value)); }
 
-    public static int getMaxCosmo(ServerPlayer player) { return CosmoRules.maxCosmo(get(player, COSMO_CONTROL)); }
+    public static int getXp(ServerPlayer player) { return get(player, XP); }
+    public static int getLevel(ServerPlayer player) { return CosmoRules.levelFor(getXp(player)); }
+    public static int getMaxCosmo(ServerPlayer player) { return CosmoRules.maxCosmo(get(player, COSMO_CONTROL), getLevel(player)); }
+    /** Dia de jogo contado pelo tempo total do mundo, contado a partir de 1 para 0 significar "nunca". */
+    public static int today(ServerPlayer player) { return (int) (player.level().getGameTime() / 24000L) + 1; }
     public static int getCosmo(ServerPlayer player) { return get(player, COSMO); }
     public static void setCosmo(ServerPlayer player, int value) { set(player, COSMO, Math.min(getMaxCosmo(player), value)); }
     public static int getAwakening(ServerPlayer player) { return get(player, AWAKENING); }
@@ -55,10 +63,16 @@ public final class CosmoData {
         int total = get(player, TRAINING_TOTAL) + amount;
         set(player, TRAINING_TOTAL, total);
         int awakening = CosmoRules.awakeningFor(total);
-        if (awakening > getAwakening(player)) {
+        int before = getAwakening(player);
+        if (awakening > before) {
             setAwakening(player, awakening);
-            player.sendSystemMessage(Component.literal("Seu Cosmo evoluiu! Sentido despertado: " + awakening)
+            player.sendSystemMessage(Component.translatable("msg.cosmoawakening.awakening", awakening)
                     .withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD));
+            // Os três últimos despertares trazem poderes próprios: avisa o que passou a funcionar.
+            for (int sense = Math.max(before + 1, CosmoRules.SIXTH_SENSE); sense <= awakening; sense++) {
+                player.sendSystemMessage(Component.translatable("msg.cosmoawakening.sense" + sense)
+                        .withStyle(ChatFormatting.LIGHT_PURPLE));
+            }
         }
     }
 
@@ -108,5 +122,6 @@ public final class CosmoData {
         }
         clone.putBoolean(MEDITATING, false);
         clone.putInt(MEDITATION_TICKS, 0);
+        clone.remove(BURN_UNTIL);
     }
 }

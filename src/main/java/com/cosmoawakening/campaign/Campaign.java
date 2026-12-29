@@ -7,6 +7,8 @@ import com.cosmoawakening.content.QuestBook;
 import com.cosmoawakening.content.Region;
 import com.cosmoawakening.registry.ModItems;
 import com.cosmoawakening.system.CosmoData;
+import com.cosmoawakening.system.CosmoProgression;
+import com.cosmoawakening.system.CosmoRules;
 import com.cosmoawakening.world.Regions;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -94,6 +96,7 @@ public final class Campaign {
         player.sendSystemMessage(Component.translatable("msg.cosmoawakening.quest_done", CampaignText.quest(quest))
                 .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
         reward(player, quest.reward());
+        CosmoProgression.award(player, CosmoRules.questXp(quest.chapter()));
         player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_LEVELUP,
                 SoundSource.PLAYERS, 1.0F, 1.0F);
         announce(player);
@@ -157,6 +160,7 @@ public final class Campaign {
         CosmoData.addTrainingPoints(player, 3);
         player.sendSystemMessage(Component.translatable("msg.cosmoawakening.boss_defeated", CampaignText.boss(boss), shards, 3)
                 .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+        CosmoProgression.award(player, CosmoRules.bossXp(boss.ordinal()));
         Progress.record(player, ObjectiveType.KILL_BOSS, boss.id);
     }
 

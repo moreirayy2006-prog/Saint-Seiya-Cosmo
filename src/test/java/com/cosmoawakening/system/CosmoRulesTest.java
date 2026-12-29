@@ -36,6 +36,8 @@ public final class CosmoRulesTest {
         combat();
         tree();
         armorLines();
+        levels();
+        senses();
         System.out.println("CosmoRulesTest: " + checks + " verificações aprovadas");
     }
 
@@ -82,6 +84,64 @@ public final class CosmoRulesTest {
             check(line.tier >= 1 && line.tier <= CosmoRules.MAX_AWAKENING, "tier da linha " + line.id);
         }
         for (Technique t : Technique.values()) check(t.setId.isEmpty() || sets.contains(t.setId), "conjunto de " + t.id);
+    }
+
+    /** Curva de nível: cada nível pede 10 de XP a mais que o anterior, com teto. */
+    private static void levels() {
+        equal(0, CosmoRules.xpForLevel(1), "XP do nível 1");
+        equal(30, CosmoRules.xpForLevel(2), "XP do nível 2");
+        equal(70, CosmoRules.xpForLevel(3), "XP do nível 3");
+        equal(630, CosmoRules.xpForLevel(10), "XP do nível 10");
+        equal(18880, CosmoRules.xpForLevel(CosmoRules.MAX_LEVEL), "XP do nível máximo");
+        equal(18880, CosmoRules.xpForLevel(CosmoRules.MAX_LEVEL + 5), "não há nível acima do teto");
+        for (int level = 1; level < CosmoRules.MAX_LEVEL; level++) {
+            int start = CosmoRules.xpForLevel(level);
+            int next = CosmoRules.xpForLevel(level + 1);
+            equal(30 + 10 * (level - 1), next - start, "tamanho do nível " + level);
+            equal(level, CosmoRules.levelFor(start), "primeiro XP do nível " + level);
+            equal(level, CosmoRules.levelFor(next - 1), "último XP do nível " + level);
+        }
+        equal(1, CosmoRules.levelFor(-5), "XP negativo");
+        equal(CosmoRules.MAX_LEVEL, CosmoRules.levelFor(Integer.MAX_VALUE), "XP sem limite");
+
+        int points = 0;
+        for (int level = 1; level < CosmoRules.MAX_LEVEL; level++) {
+            points += CosmoRules.levelTrainingPoints(level, level + 1);
+        }
+        equal(30, points, "TP somando nível a nível");
+        equal(30, CosmoRules.levelTrainingPoints(1, CosmoRules.MAX_LEVEL), "TP de uma vez só");
+        equal(0, CosmoRules.levelTrainingPoints(10, 5), "nunca tira TP");
+
+        equal(0, CosmoRules.levelHealth(9), "vida antes do nível 10");
+        equal(2, CosmoRules.levelHealth(10), "vida no nível 10");
+        equal(12, CosmoRules.levelHealth(CosmoRules.MAX_LEVEL), "vida no nível máximo");
+        equal(100, CosmoRules.maxCosmo(0, 1), "Cosmo no nível 1");
+        equal(109, CosmoRules.maxCosmo(0, 10), "Cosmo no nível 10");
+        equal(259, CosmoRules.maxCosmo(CosmoRules.MAX_ATTRIBUTE, CosmoRules.MAX_LEVEL), "Cosmo no máximo");
+
+        equal(13, CosmoRules.warriorXp(50), "XP de guerreiro");
+        equal(1, CosmoRules.warriorXp(0), "XP mínimo de guerreiro");
+        equal(150, CosmoRules.bossXp(0), "XP do primeiro chefe");
+        equal(550, CosmoRules.bossXp(4), "XP do quinto chefe");
+        equal(100, CosmoRules.questXp(0), "XP do prólogo");
+        equal(350, CosmoRules.questXp(5), "XP do capítulo 5");
+    }
+
+    private static void senses() {
+        equal(CosmoRules.DODGE_COOLDOWN_TICKS, CosmoRules.dodgeCooldownTicks(5), "recarga antes do Sexto Sentido");
+        equal(CosmoRules.DODGE_IFRAME_TICKS, CosmoRules.dodgeIframeTicks(5), "proteção antes do Sexto Sentido");
+        equal(15, CosmoRules.dodgeCooldownTicks(CosmoRules.SIXTH_SENSE), "recarga com o Sexto Sentido");
+        equal(12, CosmoRules.dodgeIframeTicks(CosmoRules.SIXTH_SENSE), "proteção com o Sexto Sentido");
+        check(CosmoRules.dodgeIframeTicks(CosmoRules.MAX_AWAKENING) < CosmoRules.dodgeCooldownTicks(CosmoRules.MAX_AWAKENING),
+                "a esquiva nunca protege sem parar");
+        check(CosmoRules.SIXTH_SENSE < CosmoRules.SEVENTH_SENSE && CosmoRules.SEVENTH_SENSE < CosmoRules.ARAYASHIKI
+                && CosmoRules.ARAYASHIKI == CosmoRules.MAX_AWAKENING, "ordem dos sentidos");
+        check(CosmoRules.BURN_COST <= CosmoRules.BASE_MAX_COSMO, "queimar o Cosmo é alcançável");
+        check(CosmoRules.BURN_DURATION_TICKS < CosmoRules.BURN_COOLDOWN_TICKS, "a recarga é maior que a duração");
+        check(CosmoRules.BURN_DAMAGE_MULTIPLIER > 1.0F, "queimar aumenta o dano");
+        check(CosmoRules.REBIRTH_HEALTH_FRACTION > 0.0F && CosmoRules.REBIRTH_HEALTH_FRACTION < 1.0F,
+                "o Arayashiki devolve parte da vida");
+        check(CosmoRules.MEDITATION_REWARDS_PER_DAY >= 1, "há recompensa diária de meditação");
     }
 
     private static void near(float expected, float actual, String what) {

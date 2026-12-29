@@ -8,7 +8,9 @@ import com.cosmoawakening.campaign.MasterTrials;
 import com.cosmoawakening.content.MasterType;
 import com.cosmoawakening.system.CosmoCombat;
 import com.cosmoawakening.system.CosmoData;
+import com.cosmoawakening.system.CosmoProgression;
 import com.cosmoawakening.system.CosmoRules;
+import com.cosmoawakening.system.CosmoSenses;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkDirection;
@@ -21,7 +23,7 @@ import java.util.Map;
 import java.util.UUID;
 
 public final class CosmoNetwork {
-    private static final String VERSION = "3";
+    private static final String VERSION = "4";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(CosmoAwakening.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
     private static final Map<UUID, CosmoSnapshot> LAST_SENT = new HashMap<>();
@@ -64,7 +66,9 @@ public final class CosmoNetwork {
                 CosmoData.get(player, CosmoData.SPEED), CosmoData.get(player, CosmoData.COSMO_CONTROL),
                 CosmoData.get(player, CosmoData.SPIRIT), CosmoCombat.combo(player), CosmoCombat.isGuarding(player),
                 Campaign.questIndex(player), quest[0], quest.length > 1 ? quest[1] : 0, Campaign.unlockedRegions(player),
-                trial == null ? -1 : trial.ordinal(), MasterTrials.progress(player));
+                trial == null ? -1 : trial.ordinal(), MasterTrials.progress(player), CosmoData.getLevel(player),
+                CosmoProgression.xpIntoLevel(player), CosmoProgression.xpOfLevel(player),
+                CosmoSenses.burnRemaining(player), CosmoSenses.rebirthReady(player));
         if (!force && now.equals(LAST_SENT.get(player.getUUID()))) return;
         LAST_SENT.put(player.getUUID(), now);
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new CosmoSyncPacket(now));

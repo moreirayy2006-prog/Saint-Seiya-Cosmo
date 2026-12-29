@@ -6,9 +6,10 @@ public record CosmoSnapshot(int cosmo, int maxCosmo, int awakening, int training
                             boolean techniqueUnlocked, int cooldownTicks, int unlockedMask,
                             int strength, int resistance, int speed, int control, int spirit,
                             int combo, boolean guarding,
-                            int quest, int questFirst, int questSecond, int regions, int trial, int trialProgress) {
-    public static final CosmoSnapshot EMPTY =
-            new CosmoSnapshot(0, 100, 0, 0, 0, 0, 0, false, 0, 0, 0, 0, 0, 0, 0, 0, false, 0, 0, 0, 0, -1, 0);
+                            int quest, int questFirst, int questSecond, int regions, int trial, int trialProgress,
+                            int level, int levelXp, int levelXpSize, int burnTicks, boolean rebirthReady) {
+    public static final CosmoSnapshot EMPTY = new CosmoSnapshot(0, 100, 0, 0, 0, 0, 0, false, 0, 0, 0, 0, 0, 0, 0,
+            0, false, 0, 0, 0, 0, -1, 0, 1, 0, 30, 0, false);
 
     public boolean isUnlocked(int techniqueIndex) { return (unlockedMask & 1 << techniqueIndex) != 0; }
 

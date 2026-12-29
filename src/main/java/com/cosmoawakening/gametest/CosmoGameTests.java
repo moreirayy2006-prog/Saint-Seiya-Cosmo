@@ -24,7 +24,11 @@ import com.cosmoawakening.registry.ModEntities;
 import com.cosmoawakening.registry.ModItems;
 import com.cosmoawakening.system.CosmoCombat;
 import com.cosmoawakening.system.CosmoData;
+import com.cosmoawakening.system.CosmoMeditation;
+import com.cosmoawakening.system.CosmoMigrations;
+import com.cosmoawakening.system.CosmoProgression;
 import com.cosmoawakening.system.CosmoRules;
+import com.cosmoawakening.system.CosmoSenses;
 import com.cosmoawakening.world.RegionArchitect;
 import com.cosmoawakening.world.RegionData;
 import com.cosmoawakening.world.Regions;
@@ -32,6 +36,8 @@ import com.cosmoawakening.world.Travel;
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -77,6 +83,7 @@ import java.util.UUID;
 @PrefixGameTestTemplate(false)
 public final class CosmoGameTests {
     private static final String ARENA = "vazio";
+    private static final String[] PIECES = {"helmet", "chestplate", "leggings", "boots"};
 
     private CosmoGameTests() {}
 
@@ -160,10 +167,14 @@ public final class CosmoGameTests {
             int expected = 4 + 2 * BossType.VAREK.ordinal();
             check(first.getInventory().countItem(ModItems.COSMO_SHARD.get()) >= expected, "quem lutou ficou sem fragmentos");
             check(finisher.getInventory().countItem(ModItems.COSMO_SHARD.get()) >= expected, "o golpe final ficou sem fragmentos");
-            check(CosmoData.getTrainingPoints(first) == firstBefore + 3, "quem lutou ficou sem os TP");
-            check(CosmoData.getTrainingPoints(finisher) == finisherBefore + 3, "o golpe final ficou sem os TP");
+            int xp = CosmoRules.bossXp(BossType.VAREK.ordinal());
+            int earned = 3 + CosmoRules.levelTrainingPoints(1, CosmoRules.levelFor(xp));
+            check(CosmoData.getTrainingPoints(first) == firstBefore + earned, "quem lutou ficou sem os TP");
+            check(CosmoData.getTrainingPoints(finisher) == finisherBefore + earned, "o golpe final ficou sem os TP");
+            check(CosmoData.getXp(first) == xp && CosmoData.getXp(finisher) == xp, "quem lutou ficou sem o XP");
             check(watcher.getInventory().countItem(ModItems.COSMO_SHARD.get()) == 0, "quem só olhou ganhou fragmentos");
             check(CosmoData.getTrainingPoints(watcher) == watcherBefore, "quem só olhou ganhou TP");
+            check(CosmoData.getXp(watcher) == 0, "quem só olhou ganhou XP");
             leave(helper, first);
             leave(helper, finisher);
             leave(helper, watcher);
@@ -198,6 +209,9 @@ public final class CosmoGameTests {
                 check(!warrior.isAlive(), "guerreiro não morreu: " + warrior.warrior().id);
             }
             check(Campaign.progress(player)[1] == 5, "os Renegados não contaram para a missão");
+            int xp = CosmoRules.questXp(0)
+                    + warriors.stream().mapToInt(w -> CosmoRules.warriorXp(w.warrior().health)).sum();
+            check(CosmoData.getXp(player) == xp, "XP dos guerreiros: " + CosmoData.getXp(player) + " de " + xp);
             leave(helper, player);
             helper.succeed();
         });
@@ -310,8 +324,11 @@ public final class CosmoGameTests {
                 check(player.getInventory().countItem(item(line.id + "_" + piece)) == 1, "falta " + line.id + "_" + piece);
             }
         }
-        int points = QuestBook.QUESTS.stream().mapToInt(q -> q.reward().trainingPoints()).sum();
-        check(CosmoData.getTrainingPoints(player) == points, "TP da campanha");
+        int xp = QuestBook.QUESTS.stream().mapToInt(q -> CosmoRules.questXp(q.chapter())).sum();
+        check(CosmoData.getXp(player) == xp, "XP da campanha: " + CosmoData.getXp(player));
+        int points = QuestBook.QUESTS.stream().mapToInt(q -> q.reward().trainingPoints()).sum()
+                + CosmoRules.levelTrainingPoints(1, CosmoRules.levelFor(xp));
+        check(CosmoData.getTrainingPoints(player) == points, "TP da campanha: " + CosmoData.getTrainingPoints(player));
         check(CosmoData.getAwakening(player) == 7, "despertar ao fim da campanha");
         helper.succeed();
     }
@@ -331,7 +348,9 @@ public final class CosmoGameTests {
         for (int i = 0; i < MasterType.BENTO.trialGoal; i++) Progress.record(player, MasterType.BENTO.trial);
         check(MasterTrials.active(player) == null, "prova não concluiu");
         check(CosmoData.get(player, CosmoData.STRENGTH) == strength + 1, "a força não aumentou");
-        check(CosmoData.getTrainingPoints(player) == 1, "sem Training Point");
+        check(CosmoData.getXp(player) == CosmoRules.TRIAL_XP, "sem o XP da prova");
+        int points = 1 + CosmoRules.levelTrainingPoints(1, CosmoRules.levelFor(CosmoRules.TRIAL_XP));
+        check(CosmoData.getTrainingPoints(player) == points, "sem Training Point: " + CosmoData.getTrainingPoints(player));
         MasterDialogue.choose(player, bento.getId(), DialogueOption.ACCEPT.ordinal());
         check(MasterTrials.active(player) == null, "a prova repetiu no mesmo dia");
         MasterDialogue.choose(player, yrsa.getId(), DialogueOption.ACCEPT.ordinal());
@@ -371,6 +390,213 @@ public final class CosmoGameTests {
             check(server.getLootData().getLootTable(id("chests/" + region.id)) != LootTable.EMPTY, "saque ausente: " + region.id);
         }
         helper.succeed();
+    }
+
+    // ---------------------------------------------------------------- progressão, sentidos e persistência
+
+    @GameTest(template = ARENA, batch = "migracao")
+    public static void saveAntigoRecebeOQueFaltava(GameTestHelper helper) {
+        // Um save anterior: sem versão dos dados e com a campanha parada na oitava missão.
+        ServerPlayer player = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "antigo"));
+        player.getPersistentData().putInt("saint_seiya_campaign_quest", 7);
+        player.getEnderChestInventory().setItem(0, new ItemStack(item("dragon_cloth_helmet")));
+        CosmoMigrations.apply(player);
+        for (String piece : PIECES) {
+            // O elmo guardado no baú do End não é entregue de novo.
+            int expected = piece.equals("helmet") ? 0 : 1;
+            check(player.getInventory().countItem(item("dragon_cloth_" + piece)) == expected, "Cloth do Dragão: " + piece);
+            check(player.getInventory().countItem(item("andromeda_cloth_" + piece)) == 1, "Cloth de Andrômeda: " + piece);
+        }
+        // Missões 1 a 7 (100 + 2x150 + 2x200 + 2x250) e três chefes (150 + 250 + 350).
+        check(CosmoData.getXp(player) == 2050, "XP reconhecido: " + CosmoData.getXp(player));
+        check(CosmoData.getLevel(player) == 18, "nível reconhecido: " + CosmoData.getLevel(player));
+        check(CosmoData.getTrainingPoints(player) == 9, "TP dos níveis: " + CosmoData.getTrainingPoints(player));
+        check(CosmoData.get(player, CosmoMigrations.VERSION) == CosmoMigrations.CURRENT, "versão não gravada");
+        CosmoMigrations.apply(player);
+        check(CosmoData.getXp(player) == 2050 && player.getInventory().countItem(item("andromeda_cloth_helmet")) == 1,
+                "a atualização dos dados repetiu");
+        helper.succeed();
+    }
+
+    @GameTest(template = ARENA, batch = "nivel")
+    public static void xpSobeDeNivelEFortalece(GameTestHelper helper) {
+        ServerPlayer player = joinPlayer(helper, 16, 2, 16);
+        check(CosmoData.get(player, CosmoMigrations.VERSION) == CosmoMigrations.CURRENT, "o login não gravou a versão");
+        float health = player.getMaxHealth();
+        int cosmo = CosmoData.getMaxCosmo(player);
+        check(CosmoProgression.addXp(player, CosmoRules.xpForLevel(10)) == 9, "níveis ganhos");
+        check(CosmoData.getLevel(player) == 10, "nível: " + CosmoData.getLevel(player));
+        check(CosmoData.getTrainingPoints(player) == 5, "TP dos níveis: " + CosmoData.getTrainingPoints(player));
+        check(CosmoData.getMaxCosmo(player) == cosmo + 9, "Cosmo máximo do nível");
+        check(player.getMaxHealth() == health + 2.0F, "vida do nível: " + player.getMaxHealth());
+        CosmoProgression.addXp(player, Integer.MAX_VALUE);
+        check(CosmoData.getLevel(player) == CosmoRules.MAX_LEVEL, "teto de nível");
+        check(CosmoData.getXp(player) == CosmoRules.xpForLevel(CosmoRules.MAX_LEVEL), "o XP passou do teto");
+        check(CosmoData.getTrainingPoints(player) == CosmoRules.MAX_LEVEL / 2, "TP até o teto");
+        check(CosmoProgression.xpOfLevel(player) == 0 && CosmoProgression.xpIntoLevel(player) == 0, "barra no teto");
+        leave(helper, player);
+        helper.succeed();
+    }
+
+    @GameTest(template = ARENA, batch = "meditacao", timeoutTicks = 200)
+    public static void meditacaoSoRendeTresVezesPorDia(GameTestHelper helper) {
+        ServerPlayer player = joinPlayer(helper, 16, 2, 16);
+        Campaign.skip(player); // a primeira missão pede uma meditação e daria recompensa à parte
+        int points = CosmoData.getTrainingPoints(player);
+        int trained = CosmoData.get(player, CosmoData.TRAINING_TOTAL);
+        int xp = CosmoData.getXp(player);
+        // A conexão falsa não atualiza o jogador: sem isto a meditação não andaria.
+        helper.onEachTick(player::doTick);
+        helper.runAfterDelay(30, () -> {
+            CosmoMeditation.toggle(player);
+            CosmoData.set(player, CosmoData.MEDITATION_TICKS, CosmoRules.meditationTicks(0) - 5);
+        });
+        helper.runAfterDelay(60, () -> {
+            check(CosmoMeditation.rewardsToday(player) == 1, "a meditação não terminou pelo caminho normal");
+            for (int i = 0; i < 4; i++) CosmoMeditation.complete(player);
+            int limit = CosmoRules.MEDITATION_REWARDS_PER_DAY;
+            int end = xp + limit * CosmoRules.MEDITATION_XP;
+            int expected = points + limit
+                    + CosmoRules.levelTrainingPoints(CosmoRules.levelFor(xp), CosmoRules.levelFor(end));
+            check(CosmoData.getTrainingPoints(player) == expected, "TP além do limite: " + CosmoData.getTrainingPoints(player));
+            check(CosmoData.get(player, CosmoData.TRAINING_TOTAL) == trained + limit, "despertar além do limite diário");
+            check(CosmoData.getXp(player) == end, "XP além do limite diário: " + CosmoData.getXp(player));
+            leave(helper, player);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = ARENA, batch = "sexto_sentido", timeoutTicks = 300)
+    public static void sextoSentidoMelhoraAEsquiva(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer player = joinPlayer(helper, 16, 2, 10);
+        CosmoWarriorEntity foe = dummy(helper, 16, 12);
+        helper.runAfterDelay(70, () -> {
+            CosmoData.setAwakening(player, CosmoRules.SIXTH_SENSE);
+            check(dodge(player), "a esquiva foi recusada");
+        });
+        helper.runAfterDelay(80, () -> check(damageTaken(player, foe, level) == 0.0F, "a proteção devia durar 12 ticks"));
+        helper.runAfterDelay(86, () -> check(dodge(player), "a recarga devia ser de 15 ticks"));
+        helper.runAfterDelay(120, () -> {
+            CosmoData.setAwakening(player, CosmoRules.SIXTH_SENSE - 1);
+            check(dodge(player), "a esquiva sem o Sexto Sentido foi recusada");
+        });
+        helper.runAfterDelay(130, () -> check(damageTaken(player, foe, level) > 0.0F, "sem o sentido são só 8 ticks"));
+        helper.runAfterDelay(136, () -> {
+            check(!dodge(player), "sem o sentido a recarga é de 20 ticks");
+            leave(helper, player);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = ARENA, batch = "queimar", timeoutTicks = 200)
+    public static void queimarOCosmoExigeOSetimoSentido(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer player = joinPlayer(helper, 16, 2, 10);
+        CosmoWarriorEntity foe = dummy(helper, 16, 12);
+        helper.runAfterDelay(20, () -> {
+            CosmoData.setAwakening(player, CosmoRules.SEVENTH_SENSE - 1);
+            CosmoData.setCosmo(player, 100);
+            check(!CosmoSenses.burn(player), "queimou sem o Sétimo Sentido");
+            check(CosmoData.getCosmo(player) == 100, "cobrou Cosmo sem queimar");
+            float normal = damageDealt(player, foe, level);
+            CosmoData.setCosmo(player, 100);
+            CosmoData.setAwakening(player, CosmoRules.SEVENTH_SENSE);
+            check(CosmoSenses.burn(player), "não queimou o Cosmo");
+            check(CosmoData.getCosmo(player) == 100 - CosmoRules.BURN_COST, "custo de queimar");
+            check(CosmoSenses.burnRemaining(player) == CosmoRules.BURN_DURATION_TICKS, "duração");
+            check(!CosmoSenses.burn(player), "queimou duas vezes seguidas");
+            float burning = damageDealt(player, foe, level);
+            check(burning > normal * 1.3F, "o dano não subiu: " + burning + " contra " + normal);
+            leave(helper, player);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = ARENA, batch = "arayashiki", timeoutTicks = 400)
+    public static void arayashikiRecusaAMorteEOsDadosSobrevivem(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        MinecraftServer server = level.getServer();
+        GameProfile profile = new GameProfile(UUID.randomUUID(), "heroi");
+        ServerPlayer player = joinPlayer(helper, profile, 16, 2, 16);
+        CosmoWarriorEntity foe = dummy(helper, 16, 20);
+        helper.runAfterDelay(70, () -> {
+            CosmoData.setAwakening(player, CosmoRules.ARAYASHIKI);
+            CosmoData.set(player, CosmoData.XP, CosmoRules.xpForLevel(10));
+            CosmoData.addTrainingPoints(player, 7);
+            CosmoData.setCosmo(player, 100);
+            check(CosmoSenses.burn(player), "não queimou o Cosmo");
+            check(CosmoSenses.rebirthReady(player), "o Arayashiki devia estar pronto");
+
+            player.invulnerableTime = 0;
+            player.hurt(level.damageSources().mobAttack(foe), 1000.0F);
+            check(player.isAlive(), "o golpe fatal não foi recusado");
+            check(Math.abs(player.getHealth() - player.getMaxHealth() * CosmoRules.REBIRTH_HEALTH_FRACTION) < 0.5F,
+                    "vida depois do Arayashiki: " + player.getHealth());
+            check(player.hasEffect(MobEffects.DAMAGE_RESISTANCE), "sem proteção depois do Arayashiki");
+
+            player.removeAllEffects();
+            player.invulnerableTime = 0;
+            player.hurt(level.damageSources().mobAttack(foe), 1000.0F);
+            check(player.isDeadOrDying(), "o Arayashiki valeu duas vezes no mesmo dia");
+
+            // Renascer copia o que é do mod e apaga o Cosmo em chamas.
+            ServerPlayer reborn = server.getPlayerList().respawn(player, false);
+            reborn.connection.player = reborn;
+            checkKept(reborn, "depois de morrer");
+            check(CosmoSenses.burnRemaining(reborn) == 0, "o Cosmo continuou em chamas depois da morte");
+
+            // Sair e voltar lê tudo do disco.
+            server.getPlayerList().remove(reborn);
+            ServerPlayer back = joinPlayer(helper, profile, 16, 2, 16);
+            checkKept(back, "depois de sair e voltar");
+            leave(helper, back);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = ARENA, batch = "desertor", timeoutTicks = 900)
+    public static void chefeEsqueceQuemAbandonaALuta(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer player = joinPlayer(helper, 16, 2, 26);
+        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100000, 4));
+        CosmoBossEntity boss = ChallengeSealBlock.summon(level, helper.absolutePos(new BlockPos(16, 2, 20)), BossType.VAREK);
+        check(boss != null, "o chefe não surgiu");
+        helper.runAfterDelay(80, () -> {
+            boss.invulnerableTime = 0;
+            check(boss.hurt(level.damageSources().playerAttack(player), 20.0F), "o golpe não valeu");
+            check(participants(boss) == 1, "quem lutou não foi anotado");
+            level.getServer().getPlayerList().remove(player);
+        });
+        helper.runAfterDelay(600, () -> {
+            check(boss.isAlive() && boss.getHealth() == boss.getMaxHealth(), "o chefe não se recuperou");
+            check(participants(boss) == 0, "o chefe ainda lembra de quem fugiu");
+            boss.discard();
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = ARENA, batch = "geada", timeoutTicks = 200)
+    public static void tecnicaNaoCongelaComoGolpeCorpoACorpo(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer player = joinPlayer(helper, 16, 2, 10);
+        CosmoWarriorEntity foe = dummy(helper, 16, 13);
+        helper.runAfterDelay(70, () -> {
+            face(player, 0.0F);
+            wear(player, "geada");
+            CosmoData.setAwakening(player, CosmoRules.MAX_AWAKENING);
+            player.getPersistentData().putBoolean(CosmoData.METEOR_UNLOCKED, true);
+            CosmoData.addTrainingPoints(player, Technique.STAR_FALL.trainingCost);
+            check(CosmoAbilities.unlock(player, Technique.STAR_FALL), "não desbloqueou a Queda Estelar");
+            CosmoData.setCosmo(player, 100);
+            check(CosmoAbilities.cast(player, Technique.STAR_FALL), "não usou a Queda Estelar");
+            check(foe.getHealth() < foe.getMaxHealth(), "a técnica não feriu");
+            check(!foe.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "a técnica congelou como um golpe corpo a corpo");
+            damageDealt(player, foe, level);
+            check(foe.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "o golpe corpo a corpo da Geada não congelou");
+            leave(helper, player);
+            helper.succeed();
+        });
     }
 
     // ---------------------------------------------------------------- apoio
@@ -490,7 +716,9 @@ public final class CosmoGameTests {
             check(!boss.isAlive(), "o chefe não morreu");
             check(player.getInventory().countItem(ModItems.COSMO_SHARD.get()) >= shards + 4 + 2 * type.ordinal(),
                     "sem os fragmentos do chefe");
-            check(CosmoData.getTrainingPoints(player) == points + 3, "sem os TP do chefe");
+            int earned = 3 + CosmoRules.levelTrainingPoints(1, CosmoRules.levelFor(CosmoRules.bossXp(type.ordinal())));
+            check(CosmoData.getTrainingPoints(player) == points + earned, "sem os TP do chefe");
+            check(CosmoData.getXp(player) == CosmoRules.bossXp(type.ordinal()), "sem o XP do chefe");
             leave(helper, player);
             helper.succeed();
         });
@@ -498,9 +726,14 @@ public final class CosmoGameTests {
 
     /** Um jogador de verdade no servidor, em sobrevivência, com a conexão ligada a lugar nenhum. */
     private static ServerPlayer joinPlayer(GameTestHelper helper, int x, int y, int z) {
+        return joinPlayer(helper, new GameProfile(UUID.randomUUID(), "teste"), x, y, z);
+    }
+
+    /** Entra com um perfil conhecido: se ele já jogou, o servidor carrega o que foi salvo. */
+    private static ServerPlayer joinPlayer(GameTestHelper helper, GameProfile profile, int x, int y, int z) {
         ServerLevel level = helper.getLevel();
         MinecraftServer server = level.getServer();
-        ServerPlayer player = new ServerPlayer(server, level, new GameProfile(UUID.randomUUID(), "teste"));
+        ServerPlayer player = new ServerPlayer(server, level, profile);
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
         server.getPlayerList().placeNewPlayer(connection, player);
@@ -515,6 +748,32 @@ public final class CosmoGameTests {
         AABB area = new AABB(helper.absolutePos(BlockPos.ZERO), helper.absolutePos(new BlockPos(32, 8, 32))).inflate(32.0);
         helper.getLevel().getEntitiesOfClass(Mob.class, area).forEach(Entity::discard);
         helper.getLevel().getServer().getPlayerList().remove(player);
+    }
+
+    private static boolean dodge(ServerPlayer player) {
+        face(player, 0.0F);
+        player.setOnGround(true);
+        CosmoData.setCosmo(player, 100);
+        return CosmoCombat.dodge(player, 0.0F, 0.0F);
+    }
+
+    /** Golpe corpo a corpo do jogador em um alvo inteiro; devolve a vida que o alvo perdeu. */
+    private static float damageDealt(ServerPlayer player, CosmoWarriorEntity target, ServerLevel level) {
+        target.setHealth(target.getMaxHealth());
+        target.invulnerableTime = 0;
+        target.hurt(level.damageSources().playerAttack(player), 8.0F);
+        return target.getMaxHealth() - target.getHealth();
+    }
+
+    private static int participants(CosmoBossEntity boss) {
+        return boss.saveWithoutId(new CompoundTag()).getList("Participants", Tag.TAG_INT_ARRAY).size();
+    }
+
+    private static void checkKept(ServerPlayer player, String when) {
+        check(CosmoData.getAwakening(player) == CosmoRules.ARAYASHIKI, "despertar perdido " + when);
+        check(CosmoData.getXp(player) == CosmoRules.xpForLevel(10), "XP perdido " + when);
+        check(CosmoData.getTrainingPoints(player) == 7, "TP perdidos " + when + ": " + CosmoData.getTrainingPoints(player));
+        check(!CosmoSenses.rebirthReady(player), "o Arayashiki voltou " + when);
     }
 
     private static void face(ServerPlayer player, float yaw) {

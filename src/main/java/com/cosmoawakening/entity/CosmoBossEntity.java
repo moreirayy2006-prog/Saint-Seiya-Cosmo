@@ -185,10 +185,15 @@ public class CosmoBossEntity extends Monster {
         attack = null;
     }
 
-    /** Sem adversário por 20 segundos, o chefe recupera a vida: não dá para vencê-lo aos poucos fugindo. */
+    /**
+     * Sem adversário por 20 segundos, o chefe recupera a vida e esquece quem lutou: não dá para vencê-lo aos
+     * poucos fugindo, nem ganhar a recompensa de uma luta abandonada.
+     */
     private void recoverWhenAlone() {
         lonelyTicks = getTarget() == null ? lonelyTicks + 1 : 0;
-        if (lonelyTicks == 400 && getHealth() < getMaxHealth()) heal(getMaxHealth());
+        if (lonelyTicks != 400) return;
+        participants.clear();
+        if (getHealth() < getMaxHealth()) heal(getMaxHealth());
     }
 
     private float damage() { return (float) getAttributeValue(Attributes.ATTACK_DAMAGE); }

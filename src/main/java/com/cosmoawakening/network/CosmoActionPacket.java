@@ -6,6 +6,7 @@ import com.cosmoawakening.content.Stat;
 import com.cosmoawakening.system.CosmoCombat;
 import com.cosmoawakening.system.CosmoData;
 import com.cosmoawakening.system.CosmoMeditation;
+import com.cosmoawakening.system.CosmoSenses;
 import com.cosmoawakening.system.CosmoTraining;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -16,7 +17,8 @@ import java.util.function.Supplier;
 
 /** Cliente para servidor: só informa a intenção; o servidor valida e decide o que acontece. */
 public record CosmoActionPacket(Action action, int arg, float forward, float strafe) {
-    public enum Action { MEDITATE, CAST, NEXT_TECHNIQUE, SELECT, UNLOCK, TRAIN, DODGE, GUARD }
+    /** Enviado pelo índice: ações novas entram sempre no fim. */
+    public enum Action { MEDITATE, CAST, NEXT_TECHNIQUE, SELECT, UNLOCK, TRAIN, DODGE, GUARD, BURN }
 
     public CosmoActionPacket(Action action) { this(action, 0, 0, 0); }
     public CosmoActionPacket(Action action, int arg) { this(action, arg, 0, 0); }
@@ -47,6 +49,7 @@ public record CosmoActionPacket(Action action, int arg, float forward, float str
             case TRAIN -> { if (arg >= 0 && arg < Stat.values().length) CosmoTraining.train(player, Stat.values()[arg]); }
             case DODGE -> CosmoCombat.dodge(player, forward, strafe);
             case GUARD -> CosmoCombat.guard(player, arg == 1);
+            case BURN -> CosmoSenses.burn(player);
         }
         CosmoNetwork.sync(player, false);
     }

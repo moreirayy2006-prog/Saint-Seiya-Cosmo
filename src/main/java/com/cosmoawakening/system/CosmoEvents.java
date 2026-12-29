@@ -1,10 +1,12 @@
 package com.cosmoawakening.system;
 
 import com.cosmoawakening.campaign.Campaign;
-import com.cosmoawakening.campaign.Progress;
-import com.cosmoawakening.content.ObjectiveType;
+import com.cosmoawakening.content.Region;
+import com.cosmoawakening.entity.CosmoBossEntity;
+import com.cosmoawakening.entity.CosmoWarriorEntity;
 import com.cosmoawakening.item.ClothArmorMaterial;
 import com.cosmoawakening.network.CosmoNetwork;
+import com.cosmoawakening.world.Regions;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -32,10 +34,19 @@ public class CosmoEvents {
 
         if (player.tickCount % 20 == 0) applyAttributes(player);
         if (player.tickCount % CosmoRules.REGEN_INTERVAL_TICKS == 0) {
-            CosmoData.setCosmo(player, CosmoData.getCosmo(player) + CosmoRules.regenAmount(CosmoData.get(player, CosmoData.COSMO_CONTROL)));
+            CosmoData.setCosmo(player, CosmoData.getCosmo(player) + regen(player));
         }
         if (CosmoData.isMeditating(player)) tickMeditation(player);
         if (player.tickCount % 5 == 0) CosmoNetwork.sync(player, false);
+    }
+
+    /** Regeneração do Controle; o Arayashiki soma um bônus no Mundo dos Mortos. */
+    private static int regen(ServerPlayer player) {
+        int amount = CosmoRules.regenAmount(CosmoData.get(player, CosmoData.COSMO_CONTROL));
+        if (CosmoData.getAwakening(player) >= CosmoRules.ARAYASHIKI && Regions.of(player.level()) == Region.SUBMUNDO) {
+            amount += CosmoRules.UNDERWORLD_ARAYASHIKI_REGEN;
+        }
+        return amount;
     }
 
     private void tickMeditation(ServerPlayer player) {
@@ -45,15 +56,7 @@ public class CosmoEvents {
         }
         int ticks = CosmoData.get(player, CosmoData.MEDITATION_TICKS) + 1;
         CosmoData.set(player, CosmoData.MEDITATION_TICKS, ticks);
-        if (ticks < CosmoRules.meditationTicks(CosmoData.get(player, CosmoData.SPIRIT))) return;
-
-        CosmoData.set(player, CosmoData.MEDITATION_TICKS, 0);
-        CosmoData.addTrainingPoints(player, 1);
-        CosmoData.setCosmo(player, CosmoData.getCosmo(player) + 10);
-        CosmoData.addTraining(player, 1);
-        player.sendSystemMessage(Component.literal("Meditação concluída: +1 Training Point, +10 Cosmo.")
-                .withStyle(ChatFormatting.AQUA));
-        Progress.record(player, ObjectiveType.MEDITATE);
+        if (ticks >= CosmoRules.meditationTicks(CosmoData.get(player, CosmoData.SPIRIT))) CosmoMeditation.complete(player);
     }
 
     private static void interrupt(ServerPlayer player) {
@@ -71,6 +74,12 @@ public class CosmoEvents {
         if (event.getSource().getEntity() instanceof ServerPlayer player && event.getEntity() != player
                 && event.getEntity().getType().getCategory() == MobCategory.MONSTER) {
             CosmoData.set(player, CosmoData.MOB_KILLS, CosmoData.get(player, CosmoData.MOB_KILLS) + 1);
+            // O XP do chefe é de quem participou da luta: Campaign.bossDefeated.
+            if (event.getEntity() instanceof CosmoWarriorEntity warrior) {
+                CosmoProgression.addXp(player, CosmoRules.warriorXp(warrior.warrior().health));
+            } else if (!(event.getEntity() instanceof CosmoBossEntity)) {
+                CosmoProgression.addXp(player, CosmoRules.MONSTER_XP);
+            }
         }
     }
 
@@ -78,6 +87,7 @@ public class CosmoEvents {
     public void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             CosmoData.setMeditating(player, false);
+            CosmoMigrations.apply(player);
             Campaign.ensureAstrolabe(player);
             applyAttributes(player);
             CosmoNetwork.sync(player, true);
@@ -116,14 +126,16 @@ public class CosmoEvents {
         }
     }
 
-    private void applyAttributes(ServerPlayer player) {
+    /** Atributos treinados, armadura e nível. Também chamado na hora em que o nível sobe. */
+    static void applyAttributes(ServerPlayer player) {
         int strength = Math.min(CosmoRules.MAX_ATTRIBUTE, CosmoData.get(player, CosmoData.STRENGTH));
         int resistance = Math.min(CosmoRules.MAX_ATTRIBUTE, CosmoData.get(player, CosmoData.RESISTANCE));
         int speed = Math.min(CosmoRules.MAX_ATTRIBUTE, CosmoData.get(player, CosmoData.SPEED));
         ClothArmorMaterial worn = CosmoData.wornCloth(player);
         int tier = worn == null ? 0 : CosmoRules.effectiveClothTier(worn.tier(), CosmoData.getAwakening(player));
         modifier(player, Attributes.ATTACK_DAMAGE, DAMAGE_ID, strength + tier * 0.75);
-        modifier(player, Attributes.MAX_HEALTH, HEALTH_ID, resistance * 2.0 + tier * 2.0);
+        modifier(player, Attributes.MAX_HEALTH, HEALTH_ID,
+                resistance * 2.0 + tier * 2.0 + CosmoRules.levelHealth(CosmoData.getLevel(player)));
         modifier(player, Attributes.MOVEMENT_SPEED, SPEED_ID, speed * 0.002 + tier * 0.001);
         if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());
     }

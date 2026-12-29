@@ -55,7 +55,8 @@ public class CosmoSetBonuses {
 
     @SubscribeEvent
     public void onHurt(LivingHurtEvent event) {
-        if (!(event.getSource().getEntity() instanceof ServerPlayer attacker)
+        // Só o golpe corpo a corpo congela: as técnicas causam dano em nome do jogador, mas não contam.
+        if (CosmoCombat.casting || !(event.getSource().getEntity() instanceof ServerPlayer attacker)
                 || event.getSource().getDirectEntity() != attacker) return;
         LivingEntity target = event.getEntity();
         if (target != attacker && activeLine(attacker) == ArmorLine.GEADA) {

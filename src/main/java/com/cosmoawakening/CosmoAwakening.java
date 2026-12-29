@@ -11,6 +11,7 @@ import com.cosmoawakening.network.CosmoNetwork;
 import com.cosmoawakening.system.CosmoCombat;
 import com.cosmoawakening.system.CosmoEvents;
 import com.cosmoawakening.system.CosmoNpcSystem;
+import com.cosmoawakening.system.CosmoSenses;
 import com.cosmoawakening.system.CosmoSetBonuses;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -31,6 +32,7 @@ public class CosmoAwakening {
         MinecraftForge.EVENT_BUS.register(new CosmoEvents());
         MinecraftForge.EVENT_BUS.register(new CosmoCombat());
         MinecraftForge.EVENT_BUS.register(new CosmoSetBonuses());
+        MinecraftForge.EVENT_BUS.register(new CosmoSenses());
         MinecraftForge.EVENT_BUS.register(new CosmoNpcSystem());
         MinecraftForge.EVENT_BUS.register(new CampaignEvents());
         MinecraftForge.EVENT_BUS.register(new CosmoCommands());

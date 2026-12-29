@@ -32,6 +32,11 @@ public record CosmoSyncPacket(CosmoSnapshot data) {
         buf.writeVarInt(data.regions());
         buf.writeInt(data.trial());
         buf.writeVarInt(data.trialProgress());
+        buf.writeVarInt(data.level());
+        buf.writeVarInt(data.levelXp());
+        buf.writeVarInt(data.levelXpSize());
+        buf.writeVarInt(data.burnTicks());
+        buf.writeBoolean(data.rebirthReady());
     }
 
     public static CosmoSyncPacket decode(FriendlyByteBuf buf) {
@@ -39,7 +44,8 @@ public record CosmoSyncPacket(CosmoSnapshot data) {
                 buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), buf.readVarInt(),
                 buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
                 buf.readVarInt(), buf.readBoolean(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
-                buf.readVarInt(), buf.readInt(), buf.readVarInt()));
+                buf.readVarInt(), buf.readInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
+                buf.readVarInt(), buf.readBoolean()));
     }
 
     public void handle(Supplier<NetworkEvent.Context> context) {

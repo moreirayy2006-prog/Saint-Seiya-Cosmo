@@ -34,6 +34,7 @@ public final class CosmoClientSetup {
     public static final KeyMapping GUARD = new KeyMapping("key.cosmoawakening.guard", GLFW.GLFW_KEY_H, CATEGORY);
     public static final KeyMapping CHARACTER = new KeyMapping("key.cosmoawakening.character", GLFW.GLFW_KEY_K, CATEGORY);
     public static final KeyMapping JOURNAL = new KeyMapping("key.cosmoawakening.journal", GLFW.GLFW_KEY_J, CATEGORY);
+    public static final KeyMapping BURN = new KeyMapping("key.cosmoawakening.burn", GLFW.GLFW_KEY_B, CATEGORY);
 
     private CosmoClientSetup() {}
 
@@ -46,6 +47,7 @@ public final class CosmoClientSetup {
         event.register(GUARD);
         event.register(CHARACTER);
         event.register(JOURNAL);
+        event.register(BURN);
     }
 
     @SubscribeEvent

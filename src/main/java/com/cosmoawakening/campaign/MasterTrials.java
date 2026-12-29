@@ -3,6 +3,7 @@ package com.cosmoawakening.campaign;
 import com.cosmoawakening.content.MasterType;
 import com.cosmoawakening.content.ObjectiveType;
 import com.cosmoawakening.system.CosmoData;
+import com.cosmoawakening.system.CosmoProgression;
 import com.cosmoawakening.system.CosmoRules;
 import com.cosmoawakening.system.CosmoTraining;
 import net.minecraft.ChatFormatting;
@@ -60,5 +61,6 @@ public final class MasterTrials {
         CosmoData.addTrainingPoints(player, 1);
         player.sendSystemMessage(Component.translatable("msg.cosmoawakening.trial_done", CampaignText.master(master),
                 Component.translatable("stat.cosmoawakening." + master.stat.id)).withStyle(ChatFormatting.GREEN));
+        CosmoProgression.award(player, CosmoRules.TRIAL_XP);
     }
 }

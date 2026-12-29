@@ -69,8 +69,8 @@ public class CosmoCombat {
         if (CosmoData.isMeditating(player)) CosmoData.setMeditating(player, false);
         guard(player, false);
         CosmoData.setCosmo(player, CosmoData.getCosmo(player) - CosmoRules.DODGE_COST);
-        s.dodgeReadyAt = now + CosmoRules.DODGE_COOLDOWN_TICKS;
-        s.invulnerableUntil = now + CosmoRules.DODGE_IFRAME_TICKS;
+        s.dodgeReadyAt = now + CosmoRules.dodgeCooldownTicks(CosmoData.getAwakening(player));
+        s.invulnerableUntil = now + CosmoRules.dodgeIframeTicks(CosmoData.getAwakening(player));
         s.dodgeCredited = false;
         double[] direction = CosmoRules.dodgeDirection(player.getYRot(), forward, strafe);
         player.setDeltaMovement(direction[0] * 1.1, 0.25, direction[1] * 1.1);

@@ -30,6 +30,7 @@ public final class CosmoClientEvents {
         while (CosmoClientSetup.MEDITATE.consumeClick()) send(new CosmoActionPacket(CosmoActionPacket.Action.MEDITATE));
         while (CosmoClientSetup.CAST.consumeClick()) send(new CosmoActionPacket(CosmoActionPacket.Action.CAST));
         while (CosmoClientSetup.NEXT.consumeClick()) send(new CosmoActionPacket(CosmoActionPacket.Action.NEXT_TECHNIQUE));
+        while (CosmoClientSetup.BURN.consumeClick()) send(new CosmoActionPacket(CosmoActionPacket.Action.BURN));
         while (CosmoClientSetup.DODGE.consumeClick()) {
             send(new CosmoActionPacket(CosmoActionPacket.Action.DODGE, 0,
                     mc.player.input.forwardImpulse, mc.player.input.leftImpulse));

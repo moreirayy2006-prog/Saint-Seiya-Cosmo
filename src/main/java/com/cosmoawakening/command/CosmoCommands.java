@@ -9,7 +9,9 @@ import com.cosmoawakening.system.CosmoData;
 import com.cosmoawakening.system.CosmoMeditation;
 import com.cosmoawakening.system.CosmoRules;
 import com.cosmoawakening.system.CosmoNpcSystem;
+import com.cosmoawakening.system.CosmoProgression;
 import com.cosmoawakening.system.CosmoRegionBuilder;
+import com.cosmoawakening.system.CosmoSenses;
 import com.cosmoawakening.system.CosmoTraining;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -32,6 +34,7 @@ public class CosmoCommands {
                 .then(Commands.literal("help").executes(c -> help(c.getSource())))
                 .then(Commands.literal("status").executes(c -> status(requirePlayer(c.getSource()))))
                 .then(Commands.literal("meditate").executes(c -> meditate(requirePlayer(c.getSource()))))
+                .then(Commands.literal("burn").executes(c -> CosmoSenses.burn(requirePlayer(c.getSource())) ? 1 : 0))
                 .then(Commands.literal("saga").executes(c -> sagaStatus(requirePlayer(c.getSource())))
                         .then(Commands.literal("start").then(Commands.argument("name", StringArgumentType.word())
                                 .suggests((c,b) -> { b.suggest("sanctuary"); b.suggest("asgard"); b.suggest("poseidon"); b.suggest("hades"); return b.buildFuture(); })
@@ -53,6 +56,8 @@ public class CosmoCommands {
                         .then(Commands.literal("awaken").then(Commands.argument("level", IntegerArgumentType.integer(0, CosmoRules.MAX_AWAKENING))
                                 .executes(c -> adminAwaken(requirePlayer(c.getSource()), IntegerArgumentType.getInteger(c, "level")))))
                         .then(setCommand())
+                        .then(Commands.literal("xp").then(Commands.argument("amount", IntegerArgumentType.integer(1, 100000))
+                                .executes(c -> adminXp(requirePlayer(c.getSource()), IntegerArgumentType.getInteger(c, "amount")))))
                         .then(Commands.literal("tp").then(Commands.argument("amount", IntegerArgumentType.integer(1, 1000))
                                 .executes(c -> adminTp(requirePlayer(c.getSource()), IntegerArgumentType.getInteger(c, "amount")))))
                         .then(Commands.literal("master").then(Commands.argument("name", StringArgumentType.word())
@@ -93,7 +98,7 @@ public class CosmoCommands {
     }
 
     private static int help(CommandSourceStack source) {
-        source.sendSuccess(() -> Component.literal("Saint Seiya: Cosmo Awakening — Comandos\n/cosmo status\n/cosmo meditate\n/cosmo train <strength|resistance|speed|control|spirit>\n/cosmo quest\n/cosmo quest claim\n/cosmo skill\n/cosmo skill unlock <técnica>\n/cosmo cast <técnica>\n/cosmo saga [start <sanctuary|asgard|poseidon|hades>|advance]\n/cosmo armory\n/cosmo journey\nTeclas: M meditar, R técnica, V próxima, G esquivar, H defender, K ficha, J diário.\nSomente operador:\n/cosmo saga enter\n/cosmo region build <sanctuary|asgard|poseidon|hades>\n/cosmo admin set <conjunto>\n/cosmo admin tp <quantidade>\n/cosmo admin awaken <0-8>\n/cosmo admin master <dohko|mu|marin|shaka>\n/cosmo admin boss <sanctuary|asgard|poseidon|hades>\n/cosmo travel <santuario|asgard|submarino|submundo|eliseos|home>\n/cosmo admin spawn <master|warrior|boss> <nome>\n/cosmo admin campaign <skip|reset>")
+        source.sendSuccess(() -> Component.literal("Saint Seiya: Cosmo Awakening — Comandos\n/cosmo status\n/cosmo meditate\n/cosmo burn\n/cosmo train <strength|resistance|speed|control|spirit>\n/cosmo quest\n/cosmo quest claim\n/cosmo skill\n/cosmo skill unlock <técnica>\n/cosmo cast <técnica>\n/cosmo saga [start <sanctuary|asgard|poseidon|hades>|advance]\n/cosmo armory\n/cosmo journey\nTeclas: M meditar, R técnica, V próxima, G esquivar, H defender, K ficha, J diário, B queimar o Cosmo.\nSomente operador:\n/cosmo saga enter\n/cosmo region build <sanctuary|asgard|poseidon|hades>\n/cosmo admin set <conjunto>\n/cosmo admin tp <quantidade>\n/cosmo admin xp <quantidade>\n/cosmo admin awaken <0-8>\n/cosmo admin master <dohko|mu|marin|shaka>\n/cosmo admin boss <sanctuary|asgard|poseidon|hades>\n/cosmo travel <santuario|asgard|submarino|submundo|eliseos|home>\n/cosmo admin spawn <master|warrior|boss> <nome>\n/cosmo admin campaign <skip|reset>")
                 .withStyle(ChatFormatting.AQUA), false);
         return 1;
     }
@@ -101,6 +106,16 @@ public class CosmoCommands {
     private static int status(ServerPlayer p) {
         message(p, "COSMO AWAKENING — STATUS", ChatFormatting.GOLD);
         message(p, "Cosmo: " + CosmoData.getCosmo(p) + "/" + CosmoData.getMaxCosmo(p) + " | Despertar: " + CosmoData.getAwakening(p), ChatFormatting.AQUA);
+        int level = CosmoData.getLevel(p);
+        p.sendSystemMessage((level < CosmoRules.MAX_LEVEL
+                ? Component.translatable("msg.cosmoawakening.status_level", level,
+                        CosmoProgression.xpIntoLevel(p), CosmoProgression.xpOfLevel(p))
+                : Component.translatable("msg.cosmoawakening.status_level_max", level)).withStyle(ChatFormatting.GOLD));
+        if (CosmoData.getAwakening(p) >= CosmoRules.ARAYASHIKI) {
+            p.sendSystemMessage(Component.translatable(CosmoSenses.rebirthReady(p)
+                    ? "msg.cosmoawakening.status_rebirth_ready" : "msg.cosmoawakening.status_rebirth_used")
+                    .withStyle(ChatFormatting.LIGHT_PURPLE));
+        }
         message(p, "Training Points: " + CosmoData.getTrainingPoints(p) + " | Meditando: " + (CosmoData.isMeditating(p) ? "sim" : "não"), ChatFormatting.LIGHT_PURPLE);
         message(p, "Força " + CosmoData.get(p, CosmoData.STRENGTH) + " · Resistência " + CosmoData.get(p, CosmoData.RESISTANCE)
                 + " · Velocidade " + CosmoData.get(p, CosmoData.SPEED), ChatFormatting.WHITE);
@@ -234,6 +249,11 @@ public class CosmoCommands {
     private static int adminTp(ServerPlayer p, int amount) {
         CosmoData.addTrainingPoints(p, amount);
         message(p, "Admin: +" + amount + " TP.", ChatFormatting.GREEN);
+        return 1;
+    }
+
+    private static int adminXp(ServerPlayer p, int amount) {
+        CosmoProgression.award(p, amount);
         return 1;
     }
 

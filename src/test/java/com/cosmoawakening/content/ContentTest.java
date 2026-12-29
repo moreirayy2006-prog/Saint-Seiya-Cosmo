@@ -6,6 +6,8 @@ import com.cosmoawakening.system.CosmoRules;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
@@ -18,6 +20,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /** Testes de consistência da campanha, dos personagens, dos diálogos e das traduções (tarefa contentTest). */
 public final class ContentTest {
@@ -27,9 +30,11 @@ public final class ContentTest {
         quests();
         progression();
         walkthrough();
+        experience();
         characters();
         dialogue();
         languages();
+        keysUsedInCode();
         System.out.println("ContentTest: " + checks + " verificações aprovadas");
     }
 
@@ -152,6 +157,22 @@ public final class ContentTest {
         check(!QuestBook.isComplete(end, progress), "não há missão depois da última");
     }
 
+    /** A campanha leva a um nível alto, mas não ao teto: o resto fica para os guerreiros e o conteúdo novo. */
+    private static void experience() {
+        int xp = 0;
+        for (Quest q : QuestBook.QUESTS) {
+            xp += CosmoRules.questXp(q.chapter());
+            for (Quest.Objective o : q.objectives()) {
+                if (o.type() == ObjectiveType.KILL_WARRIOR) {
+                    xp += o.count() * CosmoRules.warriorXp(WarriorType.byId(o.target()).health);
+                }
+                if (o.type() == ObjectiveType.KILL_BOSS) xp += CosmoRules.bossXp(BossType.byId(o.target()).ordinal());
+            }
+        }
+        int level = CosmoRules.levelFor(xp);
+        check(level >= 20 && level < CosmoRules.MAX_LEVEL, "nível ao fim da campanha: " + level + " com " + xp + " XP");
+    }
+
     private static void characters() {
         Set<Stat> taught = EnumSet.noneOf(Stat.class);
         for (Region region : Region.values()) {
@@ -255,6 +276,31 @@ public final class ContentTest {
             if (!t.setId.isEmpty()) needed.add("set.cosmoawakening." + t.setId);
         }
         for (String key : needed) check(portuguese.containsKey(key), "tradução ausente: " + key);
+    }
+
+    /** Toda chave de texto escrita no código existe nas duas traduções. */
+    private static void keysUsedInCode() throws IOException {
+        Map<String, String> portuguese = language("pt_br");
+        Map<String, String> english = language("en_us");
+        // Ignora o começo de chaves montadas em tempo de execução ("...sense" + nível).
+        Pattern literal = Pattern.compile("\"((?:msg|key)\\.cosmoawakening\\.[a-z0-9_.]+)\"(?!\\s*\\+)");
+        Path sources = Path.of("src/main/java");
+        check(Files.isDirectory(sources), "o teste precisa rodar na pasta do projeto");
+        int found = 0;
+        try (Stream<Path> files = Files.walk(sources)) {
+            for (Path file : files.filter(f -> f.toString().endsWith(".java")).toList()) {
+                Matcher matcher = literal.matcher(Files.readString(file, StandardCharsets.UTF_8));
+                while (matcher.find()) {
+                    String key = matcher.group(1);
+                    check(portuguese.containsKey(key) && english.containsKey(key), "tradução ausente: " + key);
+                    found++;
+                }
+            }
+        }
+        check(found >= 40, "poucas chaves encontradas no código: " + found);
+        for (int sense = CosmoRules.SIXTH_SENSE; sense <= CosmoRules.ARAYASHIKI; sense++) {
+            check(portuguese.containsKey("msg.cosmoawakening.sense" + sense), "tradução ausente do sentido " + sense);
+        }
     }
 
     private static Map<String, String> language(String name) throws IOException {

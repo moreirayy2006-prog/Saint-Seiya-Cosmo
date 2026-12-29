@@ -9,6 +9,7 @@ import armor  # noqa: E402
 import characters  # noqa: E402
 import lang  # noqa: E402
 import lang_story  # noqa: E402,F401  (registra os textos da campanha)
+import lang_systems  # noqa: E402,F401  (registra os textos de progressão e sentidos)
 import structures  # noqa: E402
 import world  # noqa: E402
 from geometry import cubes_of, java_class, java_model, pack, paint  # noqa: E402

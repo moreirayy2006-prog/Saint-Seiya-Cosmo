@@ -69,6 +69,66 @@ public final class CosmoRules {
         return (lookX * toAttackerX + lookZ * toAttackerZ) / (look * to) >= 0.25;
     }
 
+    // ---------------------------------------------------------------- nível do Cavaleiro
+
+    public static final int MAX_LEVEL = 60;
+    public static final int MONSTER_XP = 2;
+    public static final int TRIAL_XP = 50;
+    public static final int MEDITATION_XP = 10;
+
+    /** XP total para estar no nível: o 2 pede 30 e cada nível seguinte pede 10 a mais que o anterior. */
+    public static int xpForLevel(int level) {
+        int l = clamp(level, 1, MAX_LEVEL);
+        return 5 * (l - 1) * (l + 4);
+    }
+
+    public static int levelFor(int totalXp) {
+        int level = 1;
+        while (level < MAX_LEVEL && totalXp >= xpForLevel(level + 1)) level++;
+        return level;
+    }
+
+    /** TP ganhos ao subir do nível from para o to: um a cada dois níveis. */
+    public static int levelTrainingPoints(int from, int to) {
+        return Math.max(0, clamp(to, 1, MAX_LEVEL) / 2 - clamp(from, 1, MAX_LEVEL) / 2);
+    }
+
+    /** Vida extra do nível: um coração a cada dez níveis. */
+    public static int levelHealth(int level) { return 2 * (clamp(level, 1, MAX_LEVEL) / 10); }
+
+    /** Cada nível acima do primeiro soma 1 ao Cosmo máximo. */
+    public static int maxCosmo(int control, int level) { return maxCosmo(control) + clamp(level, 1, MAX_LEVEL) - 1; }
+
+    public static int warriorXp(double health) { return Math.max(1, (int) Math.round(health / 4.0)); }
+
+    public static int bossXp(int bossIndex) { return 150 + 100 * Math.max(0, bossIndex); }
+
+    public static int questXp(int chapter) { return 100 + 50 * Math.max(0, chapter); }
+
+    // ---------------------------------------------------------------- meditação e sentidos
+
+    /** Meditações que ainda dão TP e despertar em cada dia de jogo (24000 ticks). */
+    public static final int MEDITATION_REWARDS_PER_DAY = 3;
+
+    public static final int SIXTH_SENSE = 6;
+    public static final int SEVENTH_SENSE = 7;
+    /** Oitavo Sentido. */
+    public static final int ARAYASHIKI = 8;
+
+    public static final int BURN_COST = 50;
+    public static final int BURN_DURATION_TICKS = 200;
+    public static final int BURN_COOLDOWN_TICKS = 1800;
+    public static final float BURN_DAMAGE_MULTIPLIER = 1.35F;
+
+    public static final float REBIRTH_HEALTH_FRACTION = 0.3F;
+    public static final int REBIRTH_PROTECTION_TICKS = 60;
+    public static final int UNDERWORLD_ARAYASHIKI_REGEN = 2;
+
+    /** O Sexto Sentido (intuição) faz a esquiva recarregar antes e proteger por mais tempo. */
+    public static int dodgeCooldownTicks(int awakening) { return awakening >= SIXTH_SENSE ? 15 : DODGE_COOLDOWN_TICKS; }
+
+    public static int dodgeIframeTicks(int awakening) { return awakening >= SIXTH_SENSE ? 12 : DODGE_IFRAME_TICKS; }
+
     /**
      * Direção horizontal da esquiva a partir do yaw do jogador e das teclas de movimento.
      * forward positivo é para frente e strafe positivo é para a esquerda, como no Minecraft.

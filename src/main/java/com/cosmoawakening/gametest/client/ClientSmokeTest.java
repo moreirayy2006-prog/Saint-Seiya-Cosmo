@@ -26,6 +26,8 @@ import com.cosmoawakening.network.CosmoSnapshot;
 import com.cosmoawakening.registry.ModEntities;
 import com.cosmoawakening.registry.ModItems;
 import com.cosmoawakening.system.CosmoData;
+import com.cosmoawakening.system.CosmoProgression;
+import com.cosmoawakening.system.CosmoRules;
 import com.cosmoawakening.world.RegionData;
 import com.cosmoawakening.world.Travel;
 import com.mojang.logging.LogUtils;
@@ -367,6 +369,24 @@ public final class ClientSmokeTest {
         });
         step("soltar H").ticks(12).until(() -> !data().guarding())
                 .end(() -> check(!data().guarding(), "soltar H encerra a defesa"));
+
+        // Nível sincronizado com o cliente e o Sétimo Sentido pela tecla (o despertar já é 7).
+        step("ganhar XP").ticks(20).start(() -> {
+            clean(true);
+            server(player -> CosmoProgression.addXp(player, CosmoRules.xpForLevel(5)));
+        }).until(() -> data().level() >= 5).end(() -> {
+            check(data().level() == 5 && data().maxCosmo() == 104, "o cliente recebe o nível e o Cosmo máximo");
+            shot("09a-nivel");
+        });
+        step("Cosmo cheio para queimar").ticks(10).start(() -> server(player -> CosmoData.setCosmo(player, 100)))
+                .until(() -> data().cosmo() >= 100);
+        step("tecla B").ticks(6).start(() -> {
+            clean(true);
+            press(CosmoClientSetup.BURN);
+        }).until(() -> data().burnTicks() > 0).end(() -> {
+            check(data().burnTicks() > 0 && data().cosmo() < 100, "B queima o Cosmo");
+            shot("09b-queimando");
+        });
     }
 
     /** As cinco armaduras de frente e de costas. */
