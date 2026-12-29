@@ -1,11 +1,11 @@
-# Guia do jogador — Cosmo Awakening 0.4.2
+# Guia do jogador — Cosmo Awakening 0.5.0
 
 > Esta versão compila, passou nos testes num servidor sem tela e num roteiro automático com o cliente aberto, mas ainda não foi jogada à mão: ritmo do combate, equilíbrio, som e multiplayer não foram testados. Use um mundo novo ou faça backup.
 
 ## Instalação
 1. Pegue o JAR: no GitHub, aba **Actions** → execução mais recente de **build** → **Artifacts** → `cosmoawakening-jar` (extraia o ZIP). Ou compile no computador com o JDK 17: `gradlew.bat build` (Windows) ou `./gradlew build`; o JAR sai em `build/libs/`.
 2. Instale o Forge 47.2.x para Minecraft 1.20.1.
-3. Copie `cosmoawakening-0.4.2.jar` para a pasta `mods`. Em servidor, o mesmo JAR vai no servidor e em cada cliente.
+3. Copie `cosmoawakening-0.5.0.jar` para a pasta `mods`. Em servidor, o mesmo JAR vai no servidor e em cada cliente.
 
 O mod cria dimensões novas, por isso o Minecraft deve avisar que o mundo usa **configurações experimentais**. É o esperado.
 
@@ -17,6 +17,7 @@ O mod cria dimensões novas, por isso o Minecraft deve avisar que o mundo usa **
 | V | Selecionar a próxima técnica desbloqueada |
 | G | Esquivar |
 | H (segurar) | Defender |
+| B | Queimar o Cosmo (Sétimo Sentido) |
 | K | Ficha do personagem e árvore de técnicas |
 | J | Diário da campanha |
 
@@ -28,9 +29,27 @@ O mod cria dimensões novas, por isso o Minecraft deve avisar que o mundo usa **
 5. O diário (**J** ou `/cosmo journey`) mostra a missão atual e o que falta.
 
 ## Cosmo e despertar
-- Cosmo máximo: 100 + 5 por ponto de Controle. Regenera a cada 4 s.
-- Meditação: 60 s parado, sem sofrer dano. Dá 1 TP e 10 de Cosmo.
+- Cosmo máximo: 100 + 5 por ponto de Controle + 1 por nível acima do primeiro. Regenera a cada 4 s.
+- Meditação: 60 s parado, sem sofrer dano. Sempre devolve 10 de Cosmo; dá 1 TP e conta para o despertar só nas **3 primeiras de cada dia de jogo**.
 - Despertar I a VIII após 1, 3, 4, 6, 10, 16, 24 e 36 meditações. Algumas missões também somam a esse contador.
+
+## Nível do Cavaleiro (1 a 60)
+Você ganha XP derrotando criaturas (2) e guerreiros (6 a 12), vencendo chefes (150 a 550), cumprindo missões (100 a 350) e provas de mestre (50) e nas meditações do dia (10).
+
+| Recompensa | Quando |
+|---|---|
+| +1 de Cosmo máximo | a cada nível |
+| +1 TP | a cada 2 níveis |
+| +1 coração | a cada 10 níveis |
+
+Veja o nível em `/cosmo status`. Quem já jogava uma versão anterior recebe no primeiro login o XP das missões e chefes já vencidos.
+
+## Sentidos
+| Despertar | O que libera |
+|---|---|
+| VI — Sexto Sentido | a esquiva recarrega mais rápido (0,75 s) e protege por mais tempo (0,6 s) |
+| VII — Sétimo Sentido | **queimar o Cosmo** (**B** ou `/cosmo burn`): 50 de Cosmo, +35% de dano por 10 s, recarga de 90 s |
+| VIII — Arayashiki | uma vez por dia de jogo um golpe fatal deixa você com 30% da vida e protegido por 3 s (não vale para o vazio); no Mundo dos Mortos o Cosmo volta mais rápido |
 
 ## Atributos (ficha ou `/cosmo train <nome>`, 1 TP, máximo 20)
 | Nome | Efeito por ponto |
@@ -154,7 +173,7 @@ São separadas da campanha nova e continuam funcionando:
 - `/cosmo saga advance`: +3 TP e +25 de Cosmo.
 
 ## Outros comandos
-`/cosmo help`, `/cosmo status`, `/cosmo journey`, `/cosmo armory`, `/cosmo meditate`.
+`/cosmo help`, `/cosmo status`, `/cosmo journey`, `/cosmo armory`, `/cosmo meditate`, `/cosmo burn`.
 
 ## Somente operador (nível 2)
 | Comando | Efeito |
@@ -166,6 +185,7 @@ São separadas da campanha nova e continuam funcionando:
 | `/cosmo admin campaign skip` | Conclui a missão atual, com a recompensa |
 | `/cosmo admin campaign reset` | Volta a campanha ao começo (itens e TP ficam) |
 | `/cosmo admin tp <n>` | Dá Training Points |
+| `/cosmo admin xp <n>` | Dá XP de Cavaleiro |
 | `/cosmo admin awaken <0-8>` | Define o despertar |
 | `/cosmo admin set <conjunto>` | Entrega uma armadura original |
 | `/cosmo admin master <dohko\|mu\|marin\|shaka>` | Mestre do protótipo (treino custa 2 TP) |

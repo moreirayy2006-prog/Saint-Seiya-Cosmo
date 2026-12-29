@@ -1,18 +1,33 @@
-# Auditoria e testes — versão 0.4.3 (28/12/2026)
+# Auditoria e testes — versão 0.5.0 (29/12/2026)
 
-**Resumo desta atualização:** foram preparadas correções para a recuperação do Astrolábio e para a obtenção em campanha das Cloths do Dragão e de Andrômeda. Esta cópia ainda **não foi compilada nem executada no Minecraft**: o ambiente de trabalho não conseguiu baixar o Gradle 8.8 (`UnknownHostException: services.gradle.org`) e só possui Java 21, enquanto o projeto exige JDK 17. Os resultados da 0.4.2 abaixo são histórico da versão anterior, não evidência de aprovação da 0.4.3.
+**Resumo honesto:** o código da 0.5.0 **compila** com o ForgeGradle e o Forge 47.2.0, **passa nos 23 testes dentro do jogo** num servidor sem tela e no **roteiro com o cliente aberto** numa tela virtual (GitHub Actions, commit `61fd4fe`). **Ninguém jogou à mão**: ritmo, equilíbrio, som e multiplayer com clientes reais continuam sem teste.
 
-## Alterações da 0.4.3 ainda pendentes de validação
-- `Campaign.ensureAstrolabe`: restaura o item no login/renascimento quando o prólogo já foi concluído e o jogador não tem outro no inventário/mão secundária.
-- `CosmoEvents`: chama a recuperação do Astrolábio no login e após renascimento.
-- `QuestBook`: missão `inverno` entrega `dragon_cloth`; `mare_sobe` entrega `andromeda_cloth`.
-- `CosmoGameTests`: a campanha completa agora verifica recuperação sem duplicação e entrega das oito peças das duas Cloths.
-- `ContentTest`: valida os novos conjuntos e seus tiers mínimos.
-- Tradução adicionada em `tools/lang.py`; recursos gerados foram atualizados pelo gerador oficial.
+| Verificação | Resultado |
+|---|---|
+| `build` (ForgeGradle, Java 17) | sem erros; `cosmoawakening-0.5.0.jar`, 100 classes e 391 arquivos de recursos e dados, sem os de teste |
+| `coreTest` (regras) | 378 verificações aprovadas |
+| `contentTest` (campanha, chaves de tradução usadas no código) | 2.703 verificações aprovadas |
+| `teste-servidor` | 23 de 23 |
+| `teste-cliente` | 45 verificações, 0 falhas; capturas `09a-nivel` e `09b-queimando` conferidas |
 
-**Próximo passo obrigatório:** executar `./gradlew build`, `runGameTestServer` e o roteiro do cliente em ambiente com JDK 17 e rede/dependências Forge disponíveis. Só depois atualizar o estado dos itens para testado.
+## Base recebida (0.4.3)
+Antes de qualquer mudança, o commit `4592388` (a 0.4.3 exatamente como recebida) foi validado: compilação sem erros (`contentTest` 1.869, `coreTest` 167), 15 de 15 no servidor e 43 verificações no cliente.
 
----
+## Testes novos dentro do jogo
+| Teste | O que confere |
+|---|---|
+| migração | um save antigo recebe as Cloths que faltavam (sem repetir o que está no baú do End) e o XP, uma única vez |
+| nível | o XP sobe o nível, paga TP, Cosmo máximo e vida, com teto no 60 |
+| meditação | uma meditação termina pelo ciclo normal do jogo; TP, despertar e XP param na 3ª do dia |
+| Sexto Sentido | recarga e proteção da esquiva antes e depois do despertar VI |
+| queimar o Cosmo | exige o Sétimo Sentido, cobra o Cosmo, não repete e aumenta o dano |
+| Arayashiki e persistência | recusa um golpe fatal por dia; dados mantidos ao renascer e ao sair e entrar (lidos do disco) |
+| chefe abandonado | recupera a vida e esquece quem lutou |
+| Geada | a técnica não aplica a lentidão do golpe corpo a corpo |
+
+Os testes antigos de campanha, mestre, chefe e guerreiros passaram a conferir também o XP e o TP dos níveis.
+
+Limites destes testes: os jogadores são simulados no servidor, sem um cliente real conectado; nada aqui mede se os números são divertidos.
 
 ## Histórico de validação da versão 0.4.2
 
@@ -109,7 +124,7 @@ Para rodar de novo é preciso aceitar o EULA do Minecraft: fluxo `teste-servidor
 Use um mundo novo, com cheats.
 
 ### Base
-1. Baixar o JAR do GitHub Actions (ou `gradlew.bat build` / `./gradlew build`, que cria `build/libs/cosmoawakening-0.4.2.jar`).
+1. Baixar o JAR do GitHub Actions (ou `gradlew.bat build` / `./gradlew build`, que cria `build/libs/cosmoawakening-0.5.0.jar`).
 2. O Forge 47.2.x chega ao menu principal com o JAR na pasta `mods` e o mundo abre.
 3. O chat apresenta a campanha; o HUD aparece no canto superior esquerdo; J abre o diário.
 4. M: a barra enche em 60 s, a primeira missão conclui e você recebe o Astrolábio.
@@ -132,6 +147,13 @@ Use um mundo novo, com cheats.
 ### Multiplayer
 16. Servidor dedicado com o JAR na pasta `mods` (aceitando o EULA): inicia sem erro e um cliente consegue entrar.
 17. Dois jogadores: progresso separado, chefe recompensa os dois, jogador sem OP não usa `travel` nem `admin`.
+
+### Nível e sentidos (0.5.0)
+18. `/cosmo admin xp 700`: avisos de nível 10 e TP; `/cosmo status` mostra o nível.
+19. `/cosmo admin awaken 7`: **B** queima o Cosmo; o dano sobe por 10 s; repetir avisa a recarga.
+20. `/cosmo admin awaken 8`: tomar um golpe fatal (sem `/kill`): fica vivo uma vez; o segundo no mesmo dia mata.
+21. Meditar quatro vezes no mesmo dia: só as três primeiras dão TP.
+22. Abrir um mundo salvo na 0.4.2 ou 0.4.3 com a campanha adiantada: chegam as Cloths que faltavam e o XP.
 
 Se algo falhar, envie o final da saída do Gradle ou o arquivo `logs/latest.log` / relatório em `crash-reports/`.
 

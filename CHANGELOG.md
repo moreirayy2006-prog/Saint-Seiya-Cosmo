@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.5.0 — 29/12/2026 (nível do Cavaleiro e sentidos)
+
+Frente de sistemas (branch `systems-development`). Detalhes técnicos e integração em `docs/SISTEMAS.md`.
+
+### Adicionado
+- Nível do Cavaleiro de 1 a 60, com XP de criaturas, guerreiros, chefes, missões, provas e meditação. Cada nível dá Cosmo máximo; a cada 2 níveis, 1 TP; a cada 10, um coração.
+- Sexto Sentido (despertar VI): esquiva recarrega mais rápido e protege por mais tempo.
+- Sétimo Sentido (VII): queimar o Cosmo com **B** ou `/cosmo burn` (+35% de dano por 10 s).
+- Arayashiki (VIII): uma vez por dia recusa um golpe fatal; recuperação maior no Mundo dos Mortos.
+- Versão dos dados salvos com migração: quem já jogava recebe as Cloths do Dragão e de Andrômeda que faltavam e o XP da campanha feita.
+- `/cosmo admin xp <quantidade>`; nível e Arayashiki no `/cosmo status`.
+
+### Alterado
+- A meditação dá TP e despertar só 3 vezes por dia de jogo (antes, sem limite). O Cosmo continua voltando sempre.
+- Protocolo de rede `4`: cliente e servidor precisam da mesma versão.
+
+### Corrigido
+- O chefe que recupera a vida por falta de adversário agora também esquece quem tinha lutado.
+- Técnicas não aplicam mais a lentidão do conjunto da Geada, que é só do golpe corpo a corpo.
+
 ## 0.4.3 — 28/12/2026 (continuidade da progressão)
 
 ### Corrigido
