@@ -1,0 +1,46 @@
+OK     o servidor sincroniza os dados com o cliente
+OK     M começa a meditação
+OK     M de novo para a meditação
+OK     K abre a ficha
+OK     o botão + existe e está ativo
+OK     o botão + aumenta a força
+OK     o botão da árvore existe
+OK     a ficha abre a árvore de técnicas
+OK     J abre o diário
+OK     R usa a técnica: gasta Cosmo e entra em recarga
+OK     a técnica fere o alvo
+OK     V troca de técnica
+OK     G esquiva e gasta Cosmo
+OK     segurar H mantém a defesa
+OK     soltar H encerra a defesa
+OK     o cliente recebe o nível e o Cosmo máximo
+OK     B queima o Cosmo
+OK     os cinco mestres aparecem no cliente
+OK     clicar no mestre abre a conversa
+OK     a opção lore aparece na conversa
+OK     a opção back aparece na conversa
+OK     a opção train aparece na conversa
+OK     a opção accept aparece na conversa
+OK     aceitar na tela começa a prova no servidor
+OK     os cinco guerreiros aparecem
+OK     os cinco chefes aparecem
+OK     o Astrolábio abre o mapa
+OK     o mapa oferece santuario
+OK     a viagem chega em santuario
+OK     o Astrolábio abre o mapa
+OK     o mapa oferece asgard
+OK     a viagem chega em asgard
+OK     o Astrolábio abre o mapa
+OK     o mapa oferece submarino
+OK     a viagem chega em submarino
+OK     o Astrolábio abre o mapa
+OK     o mapa oferece submundo
+OK     a viagem chega em submundo
+OK     o Astrolábio abre o mapa
+OK     o mapa oferece eliseos
+OK     a viagem chega em eliseos
+OK     o mapa tem o botão de voltar
+OK     voltar leva ao mundo de origem
+OK     o chefe vem atrás do jogador
+OK     o chefe está na arena
+falhas: 0
